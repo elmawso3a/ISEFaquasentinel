@@ -82,8 +82,8 @@ footer{color:var(--muted);font-size:12.5px;padding-block:16px 28px;border-top:1p
 .enter .verdict,.enter tr,.enter.method .panel{animation:fade .4s both}
 @keyframes fade{from{opacity:0}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important}}
-#drop3d{position:absolute;top:6px;inset-inline-end:240px;width:130px;height:108px;pointer-events:none}
-@media(max-width:860px){#drop3d{display:none}}
+#drop3d{position:absolute;top:6px;inset-inline-end:calc(max(0px,(100% - 1160px) / 2) + 220px);width:130px;height:108px;pointer-events:none}
+@media(max-width:1000px){#drop3d{display:none}}
 #printMeta{display:none}
 @media print{
 *{-webkit-print-color-adjust:exact;print-color-adjust:exact;animation:none!important}
