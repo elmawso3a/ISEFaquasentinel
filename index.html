@@ -87,6 +87,16 @@ header .wrap{position:relative;z-index:1}
 @keyframes beat{50%{opacity:.35}}
 .btn,.opt,nav button{transition:background-color .2s,border-color .2s,color .2s,transform .1s}
 .btn:active,.opt:active{transform:scale(.98)}
+.enter .stats>div,.enter.method .panel,.enter tr,.enter .zone-row{animation:rise .45s ease-out both}
+.enter .stats>div:nth-child(2),.enter tr:nth-child(2),.enter .panel:nth-child(2),.enter .zone-row:nth-of-type(2){animation-delay:.08s}
+.enter .stats>div:nth-child(3),.enter tr:nth-child(3),.enter .panel:nth-child(3),.enter .zone-row:nth-of-type(3){animation-delay:.16s}
+.enter .stats>div:nth-child(4),.enter tr:nth-child(n+4),.enter .panel:nth-child(4),.enter .zone-row:nth-of-type(n+4){animation-delay:.24s}
+.enter .stats>div:nth-child(5){animation-delay:.32s}
+.verdict.leak{animation:ring 1.8s ease-out infinite}
+@keyframes ring{0%{box-shadow:0 0 0 0 rgba(189,49,40,.35)}70%,100%{box-shadow:0 0 0 10px rgba(189,49,40,0)}}
+.opt,.btn,.lang{transition:background-color .2s,border-color .2s,transform .2s,box-shadow .2s}
+.opt:hover,.btn:hover,.lang:hover{transform:translateY(-2px);box-shadow:0 4px 10px rgba(15,38,48,.12)}
+.opt:active,.btn:active{transform:scale(.98)}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 #drop3d{position:absolute;top:4px;inset-inline-end:calc(max(0px,(100% - 1240px) / 2) + 300px);width:130px;height:108px;z-index:1;pointer-events:none}
 @media(max-width:1100px){#drop3d{display:none}}
@@ -441,6 +451,22 @@ function enter() {
   const el = $(S.tab); clearTimeout(enterTimer);
   el.classList.remove('enter'); void el.offsetWidth; el.classList.add('enter');
   enterTimer = setTimeout(() => el.classList.remove('enter'), 2000);
+  countUp(el);
+}
+// Numbers in the result panel count up to their final value
+function countUp(root) {
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  root.querySelectorAll('.stats b').forEach(b => {
+    const node = (b.querySelector('bdi') || b).firstChild, full = node.textContent, m = full.match(/\d+(\.\d+)?/);
+    if (!m) return;
+    const end = +m[0], places = m[1] ? m[1].length - 1 : 0, start = performance.now();
+    const tick = now => {
+      const k = Math.max(0, Math.min(1, (now - start) / 900));
+      node.textContent = k < 1 ? full.replace(m[0], (end * (1 - (1 - k) ** 3)).toFixed(places)) : full;
+      if (k < 1) requestAnimationFrame(tick);
+    };
+    tick(start);
+  });
 }
 
 // ----- Simulation -----
