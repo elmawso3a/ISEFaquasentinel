@@ -16,6 +16,7 @@ The dashboard compares this with a fixed threshold of 25 L/h.
 - Simulation lab with four scenarios and hour-by-hour replay
 - CSV analysis (`timestamp,flow_rate`, one row per hour) with result export
 - Benchmark over 500 seeded runs per scenario, computed in the browser
+- Step-by-step guide to narrow down the leak area by closing valves and reading the meter
 - English and Arabic, printable report
 
 ## Limitations

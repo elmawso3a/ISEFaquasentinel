@@ -95,6 +95,15 @@ main{min-height:0}
 #printMeta{display:block;margin-bottom:10px;color:var(--muted)}
 table{min-width:0}
 }
+.guide{max-width:720px}
+.guide ol{padding-inline-start:20px;margin-top:8px}
+.guide .zone-row{border-bottom:1px solid var(--line);padding-block:14px}
+.guide .fields{display:flex;flex-wrap:wrap;gap:12px;margin-top:8px}
+.guide label{display:grid;font-size:12.5px;color:var(--muted)}
+.guide input{width:150px;padding:5px 8px;border:1px solid #b9b9b2;border-radius:3px;direction:ltr}
+.guide output{display:block;margin-top:6px;font-weight:600}
+.link{background:none;border:0;padding:0;color:var(--water);text-decoration:underline;margin-top:10px}
+@media print{.link{display:none}}
 </style>
 </head>
 <body>
@@ -108,6 +117,7 @@ table{min-width:0}
     <nav role="tablist">
       <button role="tab" data-tab="sim" data-t="tabSim"></button>
       <button role="tab" data-tab="csv" data-t="tabCsv"></button>
+      <button role="tab" data-tab="find" data-t="tabFind"></button>
       <button role="tab" data-tab="bench" data-t="tabBench"></button>
       <button role="tab" data-tab="method" data-t="tabMethod"></button>
     </nav>
@@ -161,6 +171,8 @@ table{min-width:0}
       </div>
     </div>
   </section>
+
+  <section id="find" class="stack" hidden></section>
 
   <section id="bench" class="stack" hidden>
     <div class="panel">
@@ -303,7 +315,16 @@ function analyzeCsv(source) {
 
 <script>
 const T = {
-en:{subtitle:'Software-only detection of hidden water leaks from hourly meter readings',print:'Print report',tabSim:'Simulation lab',tabCsv:'Analyze a meter file',tabBench:'Performance',tabMethod:'How it works',
+en:{subtitle:'Software-only detection of hidden water leaks from hourly meter readings',print:'Print report',tabSim:'Simulation lab',tabFind:'Find the leak',goFind:'Find where the leak is',
+f:{title:'Narrow down the leak area',intro:'One meter cannot locate a leak by itself. By closing one valve at a time and reading the meter, you can find which part of the house it is in.',
+before:['Close every tap and stop the washing machine and dishwasher. Do not flush during a test.','Do the test at a quiet time and wait 30 minutes or more between the two readings.','With a roof tank: the meter only sees the pipe up to the tank. For pipes after the tank, watch the tank level with the supply closed.'],
+safety:'If water is gushing or is near electrical wiring, close the main valve, stay away from the wiring and call a plumber.',
+all:'Step 1: all valves open, all taps closed',step:(n,z)=>`Step ${n}: close only the ${z} valve (reopen the previous one)`,zones:['bathroom','kitchen','toilet cistern','garden or outdoor'],
+r1:'First reading (m³)',r2:'Second reading (m³)',min:'Minutes between',flow:v=>`Flow: ${v} L/h.`,bad:'Check the values: the second reading cannot be lower than the first, and minutes must be above 0.',
+none:'The meter barely moved. No leak is showing now; repeat over a longer period.',first:'There is flow with everything off. Continue with the next steps.',need:'Complete step 1 first.',
+yes:'The flow dropped sharply: the leak is very likely in this area.',part:'The flow dropped partly: this area has a leak, and there may be another.',no:'Little change: the leak is probably not here.',
+rest:'No area explains the flow. Suspect the pipe between the meter and the valves, or a part without its own valve, and call a plumber.',
+tip:'Toilet check: put a few drops of food colouring in the cistern and wait 15 minutes without flushing. Colour in the bowl means the cistern is leaking.',reset:'Clear readings'},tabCsv:'Analyze a meter file',tabBench:'Performance',tabMethod:'How it works',
 ctrl:'Simulation controls',scenario:'Leak scenario',algorithm:'Detection algorithm',gap:'Missing readings',regen:'Generate new noise',play:'Replay hour by hour',stop:'Stop replay',
 normal:'Normal household use',micro:'Hidden toilet leak',seepage:'Underground pipe seepage',burst:'Sudden pipe burst',
 aqua:'AquaSentinel (CUSUM)',static:'Fixed threshold (above 25 L/h)',
@@ -320,7 +341,16 @@ cScen:'Scenario',cAlgo:'Algorithm',cDet:'Leaks detected',cDelay:'Mean delay',cF1
 benchLimit:'Limitation: this is synthetic data generated around the same daily profile the detector expects. It does not show how well the method performs on real homes.',
 footer:'AquaSentinel, a research prototype. Results shown are from simulated or uploaded data.',
 m:[['1. Fill the gaps','A missing reading becomes the average of the nearest readings before and after it.','x[t] = (previous + next) / 2'],['2. Compare with the baseline','Each hour has a fixed expected flow, from 1 L/h at night to 20 L/h in the evening.','r[t] = x[t] − expected[hour]'],['3. Accumulate the excess','Small, persistent excess builds up. A single spike drains away.','if r > 2:  S = S + (r − 1.6)\nelse:      S = max(0, S − 5)'],['4. Raise the alarm','An hour is flagged when the score reaches the threshold. A file needs at least 2 flagged hours to be reported as a leak.','leak if S ≥ 12']]},
-ar:{subtitle:'اكتشاف برمجي لتسريبات المياه الخفية من قراءات العداد كل ساعة',print:'طباعة التقرير',tabSim:'مختبر المحاكاة',tabCsv:'تحليل ملف العداد',tabBench:'قياس الأداء',tabMethod:'طريقة العمل',
+ar:{subtitle:'اكتشاف برمجي لتسريبات المياه الخفية من قراءات العداد كل ساعة',print:'طباعة التقرير',tabSim:'مختبر المحاكاة',tabFind:'حدد مكان التسريب',goFind:'اعرف التسريب في أنهي منطقة',
+f:{title:'تحديد منطقة التسريب',intro:'عداد واحد لا يحدد مكان التسريب وحده. لكن بقفل محبس واحد في كل مرة وقراءة العداد تعرف في أي جزء من البيت هو.',
+before:['اقفل كل الحنفيات وأوقف الغسالة وغسالة الأطباق، ولا تستخدم السيفون أثناء الاختبار.','اختر وقتاً هادئاً، واترك 30 دقيقة أو أكثر بين القراءتين.','لو عندك خزان فوق السطح: العداد يرى الماسورة حتى الخزان فقط. أما ما بعد الخزان فراقب مستوى المياه فيه مع قفل الداخل إليه.'],
+safety:'لو المياه مندفعة أو قريبة من الكهرباء، اقفل المحبس الرئيسي وابتعد عن الأسلاك واتصل بسباك.',
+all:'الخطوة 1: كل المحابس مفتوحة وكل الحنفيات مقفولة',step:(n,z)=>`الخطوة ${n}: اقفل محبس ${z} فقط (وافتح السابق)`,zones:['الحمام','المطبخ','صندوق الطرد','الحديقة أو الخارج'],
+r1:'القراءة الأولى (م³)',r2:'القراءة الثانية (م³)',min:'الدقائق بينهما',flow:v=>`التدفق: ${v} لتر/ساعة.`,bad:'راجع القيم: القراءة الثانية لا تقل عن الأولى، والدقائق أكبر من صفر.',
+none:'العداد لم يتحرك تقريباً. لا يظهر تسريب الآن، كرر على مدة أطول.',first:'يوجد تدفق مع قفل كل شيء. أكمل الخطوات التالية.',need:'أكمل الخطوة 1 أولاً.',
+yes:'التدفق قل بشدة: التسريب غالباً في هذه المنطقة.',part:'التدفق قل جزئياً: يوجد تسريب هنا، وقد يوجد آخر.',no:'تغيير بسيط: التسريب غالباً ليس هنا.',
+rest:'لا توجد منطقة تفسر التدفق. اشتبه في الماسورة بين العداد والمحابس أو جزء ليس له محبس، واستعن بسباك.',
+tip:'اختبار المرحاض: ضع نقاط لون طعام في صندوق الطرد وانتظر 15 دقيقة دون شد السيفون. ظهور اللون في القاعدة يعني أن الصندوق يسرب.',reset:'مسح القراءات'},tabCsv:'تحليل ملف العداد',tabBench:'قياس الأداء',tabMethod:'طريقة العمل',
 ctrl:'التحكم في المحاكاة',scenario:'سيناريو التسريب',algorithm:'خوارزمية الاكتشاف',gap:'القراءات المفقودة',regen:'توليد ضوضاء جديدة',play:'إعادة العرض ساعة بساعة',stop:'إيقاف العرض',
 normal:'استهلاك منزلي طبيعي',micro:'تسريب مرحاض خفي',seepage:'تسرب أنبوب تحت الأرض',burst:'انفجار مفاجئ في الماسورة',
 aqua:'AquaSentinel (CUSUM)',static:'حد ثابت (أعلى من 25 لتر/ساعة)',
@@ -424,7 +454,7 @@ function renderSim() {
     stat(t('f1'), m.f1 === null ? '—' : ltr((m.f1*100).toFixed(1)+'%'))}${
     stat(t('fpr'), ltr((m.fpr*100).toFixed(1)+'%'), t('fprSub'))}${
     stat(t('lost'), ltr((RATES[S.scen]*(48-LEAK_START)).toFixed(1)+' L'), t('lostSub')(Math.round(RATES[S.scen]*8760).toLocaleString('en')))}${
-    stat(t('est'), ltr(m.excess.toFixed(1)+' L'), t('estSub'))}</div>` : '');
+    stat(t('est'), ltr(m.excess.toFixed(1)+' L'), t('estSub'))}</div>` : '') + (caught ? `<button class="link">${t('goFind')}</button>` : '');
   const truthAt = leaking ? LEAK_START : undefined;
   chart($('simFlow'), rec, { kind:'flow', shown, truthAt });
   chart($('simCusum'), rec, { kind:'cusum', shown, truthAt, limit: algo() === 'static' ? STATIC_LIMIT : LAMBDA });
@@ -451,7 +481,7 @@ function renderCsv() {
   const type = t({ normal:'tNormal', micro:'tMicro', seepage:'tSeepage', burst:'tBurst' }[a.type]);
   $('csvVerdict').className = 'verdict ' + (a.leak ? 'leak' : '');
   $('csvVerdict').innerHTML = `<strong>${t(a.leak ? 'vLeak' : 'vOk')}</strong><p><bdi>${esc(name)}</bdi> (${a.records.length} ${t('rows')}): ${type}</p><div class="stats">${
-    stat(t('wasted'), ltr((a.leak ? a.wasted : 0).toFixed(1)+' L'))}${stat(t('flaggedN'), a.flagged)}${stat(t('filledN'), a.imputed)}</div>`;
+    stat(t('wasted'), ltr((a.leak ? a.wasted : 0).toFixed(1)+' L'))}${stat(t('flaggedN'), a.flagged)}${stat(t('filledN'), a.imputed)}</div>` + (a.leak ? `<button class="link">${t('goFind')}</button>` : '');
   chart($('csvFlow'), a.records, { kind:'flow' });
   legend($('legend2'));
   document.querySelectorAll('[data-preset]').forEach(b => b.setAttribute('aria-pressed', !S.source && b.dataset.preset === S.preset));
@@ -504,9 +534,49 @@ function renderBench() {
     benchmark(gap()).map(r => `<tr class="${r.al === 'static' ? '' : 'aqua'}"><td>${t(r.scen)}</td><td>${r.al === 'static' ? t('short') : 'AquaSentinel'}</td><td>${pct(r.det)}</td><td>${r.delay === null ? '—' : r.delay.toFixed(1)+' '+t('hours')}</td><td>${pct(r.f1)}</td><td>${pct(r.fpr)}</td><td>${pct(r.bad)}</td></tr>`).join('');
 }
 
+// ----- Leak area guide: close one valve at a time and compare meter flow -----
+S.find = {};
+function meterFlow(i) {
+  const v = [0, 1, 2].map(k => S.find[`${i}-${k}`]);
+  if (v.some(x => x === undefined || x === '')) return null;
+  const [a, b, min] = v.map(Number);
+  return b >= a && min > 0 ? (b - a) * 1000 * 60 / min : NaN;
+}
+function updateFind() {
+  const f = t('f'), base = meterFlow(0);
+  let tested = 0, found = false;
+  for (let i = 0; i <= f.zones.length; i++) {
+    const q = meterFlow(i);
+    let msg = '';
+    if (q !== null) {
+      if (isNaN(q)) msg = f.bad;
+      else if (i === 0) msg = `${f.flow(q.toFixed(1))} ${q < 1 ? f.none : f.first}`;
+      else if (!(base >= 1)) msg = f.need;
+      else {
+        const drop = (base - q) / base;
+        tested++; if (drop >= .2) found = true;
+        msg = `${f.flow(q.toFixed(1))} ${drop >= .7 ? f.yes : drop >= .2 ? f.part : f.no}`;
+      }
+    }
+    $('out' + i).textContent = msg;
+  }
+  $('findRest').textContent = tested === f.zones.length && !found ? f.rest : '';
+}
+function renderFind() {
+  const f = t('f');
+  const field = (i, k, label) => `<label>${label}<input type="number" inputmode="decimal" min="0" step="any" data-k="${i}-${k}" value="${esc(S.find[`${i}-${k}`] ?? '')}"></label>`;
+  $('find').innerHTML = `<div class="guide"><h2>${f.title}</h2><p>${f.intro}</p><ol>${f.before.map(x => `<li>${x}</li>`).join('')}</ol><p><b>${f.safety}</b></p>` +
+    [f.all, ...f.zones.map((z, i) => f.step(i + 2, z))].map((h, i) => `<div class="zone-row"><h3>${h}</h3><div class="fields">${field(i, 0, f.r1)}${field(i, 1, f.r2)}${field(i, 2, f.min)}</div><output id="out${i}"></output></div>`).join('') +
+    `<output id="findRest"></output><p class="hint" style="margin-top:14px">${f.tip}</p><button class="btn alt" id="findReset" style="width:auto">${f.reset}</button></div>`;
+  updateFind();
+}
+$('find').oninput = e => { if (e.target.dataset.k) { S.find[e.target.dataset.k] = e.target.value; updateFind(); } };
+$('find').onclick = e => { if (e.target.id === 'findReset') { S.find = {}; renderFind(); } };
+for (const id of ['simVerdict', 'csvVerdict']) $(id).onclick = e => e.target.classList.contains('link') && go('find');
+
 // ----- App -----
 function render() {
-  ({ sim: renderSim, csv: renderCsv, bench: renderBench, method: () => $('method').innerHTML =
+  ({ sim: renderSim, csv: renderCsv, find: renderFind, bench: renderBench, method: () => $('method').innerHTML =
     t('m').map(([h, p, c]) => `<div class="panel"><h2>${h}</h2><p>${p}</p><code>${c}</code></div>`).join('') })[S.tab]();
 }
 function setLang() {
@@ -521,16 +591,16 @@ function setLang() {
 function showTab(tab) {
   S.tab = tab; stopPlay(); $('tip').hidden = true;
   document.querySelectorAll('[data-tab]').forEach(b => b.setAttribute('aria-selected', b.dataset.tab === tab));
-  ['sim','csv','bench','method'].forEach(id => $(id).hidden = id !== tab);
+  ['sim','csv','find','bench','method'].forEach(id => $(id).hidden = id !== tab);
   render(); enter();
 }
-const TABS = ['sim','csv','bench','method'];
+const TABS = ['sim','csv','find','bench','method'];
 const go = tab => { history.replaceState(null, '', '#' + tab); showTab(tab); };
 document.querySelector('nav').onclick = e => e.target.dataset.tab && go(e.target.dataset.tab);
 document.querySelector('nav').onkeydown = e => {
   if (!['ArrowLeft','ArrowRight'].includes(e.key)) return;
   const step = (e.key === 'ArrowRight') === (S.lang === 'en') ? 1 : -1;
-  go(TABS[(TABS.indexOf(S.tab) + step + 4) % 4]);
+  go(TABS[(TABS.indexOf(S.tab) + step + TABS.length) % TABS.length]);
   document.querySelector(`[data-tab=${S.tab}]`).focus();
 };
 $('print').onclick = () => print();
