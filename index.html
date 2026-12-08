@@ -1,1371 +1,533 @@
 <!DOCTYPE html>
 <html lang="en" dir="ltr">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>AquaSentinel — ISEF Water Micro-Leak Detection Dashboard</title>
-  <script src="https://cdn.tailwindcss.com"></script>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <style>
-    body {
-      font-family: 'Inter', 'Cairo', system-ui, -apple-system, sans-serif;
-      background-color: #f1f5f9;
-      color: #0f172a;
-    }
-    html[dir="rtl"] body {
-      font-family: 'Cairo', 'Inter', system-ui, -apple-system, sans-serif;
-    }
-    canvas {
-      display: block;
-      width: 100%;
-      height: 100%;
-      cursor: crosshair;
-    }
-    input[type="range"] {
-      -webkit-appearance: none;
-      appearance: none;
-      height: 6px;
-      background: #cbd5e1;
-      border-radius: 999px;
-      outline: none;
-    }
-    input[type="range"]::-webkit-slider-thumb {
-      -webkit-appearance: none;
-      appearance: none;
-      width: 18px;
-      height: 18px;
-      border-radius: 50%;
-      background: #2563eb;
-      cursor: pointer;
-      border: 2px solid #ffffff;
-      box-shadow: 0 1px 4px rgba(15, 23, 42, 0.35);
-    }
-    input[type="range"]::-moz-range-thumb {
-      width: 18px;
-      height: 18px;
-      border-radius: 50%;
-      background: #2563eb;
-      cursor: pointer;
-      border: 2px solid #ffffff;
-    }
-    @keyframes pulseAlert {
-      0%, 100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.35); }
-      50% { box-shadow: 0 0 0 8px rgba(239, 68, 68, 0); }
-    }
-    .pulse-alert {
-      animation: pulseAlert 2s infinite;
-    }
-  </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AquaSentinel — Water Micro-Leak Detection</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#eef3f4;--surface:#fff;--ink:#0f2630;--muted:#566b74;--line:#d5e0e3;--deep:#0b3342;--water:#0a74a6;--base:#3f7d63;--gap:#a96a0b;--leak:#bd3128;--ok:#1f7a52}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'IBM Plex Sans','IBM Plex Sans Arabic',system-ui,sans-serif;background:var(--bg);color:var(--ink);font-size:14px;line-height:1.6;font-variant-numeric:tabular-nums}
+html[dir=rtl] body{font-family:'IBM Plex Sans Arabic','IBM Plex Sans',system-ui,sans-serif}
+button,select,input{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--water);outline-offset:2px}
+[hidden]{display:none!important}
+header{background:var(--deep);color:#fff}
+.wrap{max-width:1240px;margin:auto;padding-inline:20px}
+.top{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;padding-block:18px 14px}
+h1{font-size:22px;line-height:1.2}
+header p{color:#a9c6d0;font-size:13px}
+.lang{background:none;border:1px solid #3d6676;color:#fff;border-radius:6px;padding:5px 14px}
+nav{display:flex;gap:4px;overflow-x:auto}
+nav button{background:none;border:0;color:#a9c6d0;padding:9px 16px;border-radius:8px 8px 0 0;font-weight:600;white-space:nowrap}
+nav button[aria-selected=true]{background:var(--bg);color:var(--ink)}
+main{padding-block:20px 32px}
+.layout{display:grid;grid-template-columns:300px minmax(0,1fr);gap:20px;align-items:start}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:18px}
+h2{font-size:15px;line-height:1.4}
+h3{font-size:13px;margin-block:18px 8px}
+.hint{color:var(--muted);font-size:12.5px}
+.opt{display:flex;justify-content:space-between;gap:8px;width:100%;text-align:start;background:none;border:1px solid var(--line);border-radius:7px;padding:8px 11px;margin-bottom:6px}
+.opt small{color:var(--muted);white-space:nowrap;direction:ltr}
+.opt[aria-pressed=true]{border-color:var(--water);background:#e6f3f9;box-shadow:inset 0 0 0 1px var(--water);font-weight:600}
+select{width:100%;padding:8px;border:1px solid var(--line);border-radius:7px;background:#fff}
+input[type=range]{width:100%;accent-color:var(--water)}
+.btn{width:100%;background:var(--water);border:1px solid var(--water);color:#fff;border-radius:7px;padding:9px 14px;font-weight:600;margin-top:10px}
+.btn.alt{background:none;color:var(--water)}
+.stack{display:grid;gap:16px;min-width:0}
+.verdict{--c:var(--ok);background:var(--surface);border:1px solid var(--line);border-inline-start:6px solid var(--c);border-radius:10px;padding:16px 20px}
+.verdict strong{display:block;font-size:26px;line-height:1.3;color:var(--c)}
+.verdict.leak{--c:var(--leak)}.verdict.warn{--c:var(--gap)}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:14px;margin-top:14px;border-top:1px solid var(--line);padding-top:12px}
+.stats span{display:block;color:var(--muted);font-size:12px}
+.stats b{font-size:20px;font-weight:600}
+.stats em{display:block;font-style:normal;font-size:11.5px;color:var(--muted)}
+.legend{display:flex;flex-wrap:wrap;gap:14px;font-size:12px;color:var(--muted);margin-block:6px}
+.legend i{display:inline-block;width:14px;height:3px;vertical-align:middle;margin-inline-end:6px;background:var(--k)}
+.chart{direction:ltr;width:100%;position:relative}
+.chart svg{display:block;width:100%;touch-action:pan-y}
+.chart text{font-size:10.5px;fill:var(--muted)}
+#tip{position:fixed;z-index:9;pointer-events:none;background:var(--deep);color:#fff;border-radius:7px;padding:8px 11px;font-size:12px;max-width:230px}
+.drop{display:block;border:2px dashed var(--line);border-radius:8px;padding:20px 12px;text-align:center;cursor:pointer}
+.drop.over,.drop:hover{border-color:var(--water);background:#e6f3f9}
+.drop input{position:absolute;opacity:0;width:1px;height:1px}
+.drop:focus-within{outline:2px solid var(--water)}
+.scroll{overflow-x:auto;margin-top:10px}
+table{border-collapse:collapse;width:100%;min-width:620px}
+th,td{padding:9px 10px;border-bottom:1px solid var(--line);text-align:start}
+th{font-size:12px;color:var(--muted);font-weight:600}
+tr.aqua td{background:#f1f8fb}
+.method{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px}
+code{display:block;direction:ltr;text-align:left;background:var(--bg);border-radius:6px;padding:10px;margin-top:8px;font-size:12px;white-space:pre-wrap}
+#msg{color:var(--leak);font-size:12.5px;margin-top:6px}
+footer{color:var(--muted);font-size:12px;padding-bottom:24px}
+@media(max-width:860px){.layout{grid-template-columns:minmax(0,1fr)}}
+/* motion */
+header{position:relative;overflow:hidden}
+header .wrap{position:relative;z-index:1}
+.wave{position:absolute;inset-inline:0;bottom:0;height:46px;direction:ltr;pointer-events:none;opacity:.22}
+.wave svg{width:200%;height:100%;animation:flow 14s linear infinite}
+@keyframes flow{to{transform:translateX(-50%)}}
+.enter .line{stroke-dasharray:1;animation:draw 1.3s ease-out both}
+@keyframes draw{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+.enter .bar{transform-box:fill-box;transform-origin:bottom;animation:grow .5s ease-out both;animation-delay:calc(var(--i)*18ms)}
+@keyframes grow{from{transform:scaleY(0)}}
+.enter .dot,.enter .zone{animation:fade .4s both;animation-delay:calc(var(--i)*26ms)}
+@keyframes fade{from{opacity:0}}
+.enter .verdict,.enter tr,.enter.method .panel{animation:rise .45s ease-out both}
+@keyframes rise{from{opacity:0;transform:translateY(8px)}}
+.enter .verdict.leak strong{animation:beat .7s ease-in-out .5s 2}
+@keyframes beat{50%{opacity:.35}}
+.btn,.opt,nav button{transition:background-color .2s,border-color .2s,color .2s,transform .1s}
+.btn:active,.opt:active{transform:scale(.98)}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
 </head>
-<body class="min-h-screen flex flex-col bg-slate-100 text-slate-900">
-
-  <!-- TOP EXECUTIVE NAVIGATION HEADER -->
-  <header class="sticky top-0 z-40 bg-[#0f172a] text-white border-b border-slate-800 shadow-lg px-4 lg:px-8 py-3.5">
-    <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-4">
-      
-      <!-- Brand Identity -->
-      <div class="flex items-center gap-3">
-        <div class="w-10 h-10 rounded-xl bg-blue-600/20 border border-blue-400/40 flex items-center justify-center text-blue-400">
-          <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"></path>
-          </svg>
-        </div>
-        <div>
-          <div class="flex items-center gap-2 flex-wrap">
-            <h1 class="text-xl font-extrabold tracking-tight text-white">AquaSentinel</h1>
-            <span class="text-[11px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-blue-500/20 text-blue-300 border border-blue-400/30" data-i18n="badge">
-              ISEF Systems Software
-            </span>
-          </div>
-          <p class="text-xs text-slate-400 mt-0.5" data-i18n="subtitle">
-            AI-Driven Software-Only Water Micro-Leak Detection & Imputation
-          </p>
-        </div>
-      </div>
-
-      <!-- Mode Switcher Tabs & Language Toggle -->
-      <div class="flex items-center gap-2.5 flex-wrap">
-        <nav class="flex items-center bg-slate-800/90 p-1 rounded-xl border border-slate-700">
-          <button id="btnTabSim" type="button" onclick="switchTab('sim')" class="px-3.5 py-2 rounded-lg text-xs font-bold transition bg-blue-600 text-white shadow">
-            <span data-i18n="tabSim">Live Simulation Lab</span>
-          </button>
-          <button id="btnTabCsv" type="button" onclick="switchTab('csv')" class="px-3.5 py-2 rounded-lg text-xs font-bold transition text-slate-300 hover:text-white">
-            <span data-i18n="tabCsv">AI CSV Meter Analyzer</span>
-          </button>
-        </nav>
-
-        <button id="btnLang" type="button" onclick="toggleLanguage()" class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-xs font-bold text-blue-300 transition flex items-center gap-1.5">
-          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-            <circle cx="12" cy="12" r="10"></circle>
-            <line x1="2" y1="12" x2="22" y2="12"></line>
-            <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path>
-          </svg>
-          <span id="langLabel">العربية</span>
-        </button>
-      </div>
-
+<body>
+<header>
+  <div class="wave" aria-hidden="true"><svg viewBox="0 0 1200 46" preserveAspectRatio="none"><path fill="#2fa4d6" d="M0 24Q75 4 150 24T300 24T450 24T600 24T750 24T900 24T1050 24T1200 24V46H0Z"/></svg></div>
+  <div class="wrap">
+    <div class="top">
+      <div><h1>AquaSentinel</h1><p data-t="subtitle"></p></div>
+      <button class="lang" id="lang"></button>
     </div>
-  </header>
-
-  <!-- Floating Tooltip for Interactive Canvas Charts -->
-  <div id="chartTooltip" class="fixed z-50 pointer-events-none hidden bg-[#0f172a]/95 text-white border border-slate-700 rounded-xl px-3 py-2 text-xs shadow-xl backdrop-blur-sm"></div>
-
-  <!-- Non-blocking Toast Banner -->
-  <div id="toastBanner" class="fixed bottom-5 right-5 z-50 hidden bg-[#0f172a] text-white border border-blue-500/50 px-4 py-3 rounded-xl shadow-2xl text-xs font-semibold flex items-center gap-2.5">
-    <span class="w-2.5 h-2.5 rounded-full bg-blue-400"></span>
-    <span id="toastText">Updated</span>
+    <nav role="tablist">
+      <button role="tab" data-tab="sim" data-t="tabSim"></button>
+      <button role="tab" data-tab="csv" data-t="tabCsv"></button>
+      <button role="tab" data-tab="bench" data-t="tabBench"></button>
+      <button role="tab" data-tab="method" data-t="tabMethod"></button>
+    </nav>
   </div>
+</header>
 
-  <!-- MAIN CONTENT WORKSPACE -->
-  <main class="flex-1 max-w-7xl w-full mx-auto p-4 lg:p-6">
-
-    <!-- =================================================================== -->
-    <!-- TAB 1: LIVE SIMULATION LAB                                          -->
-    <!-- =================================================================== -->
-    <section id="sectionSim" class="grid grid-cols-1 lg:grid-cols-12 gap-6">
-      
-      <!-- Left Control Panel (4 cols) -->
-      <aside class="lg:col-span-4 bg-white border border-slate-200 rounded-2xl p-5 shadow-sm flex flex-col justify-between space-y-5">
-        <div class="space-y-5">
-          <div class="border-b border-slate-100 pb-3">
-            <h2 class="text-sm font-extrabold uppercase tracking-wider text-slate-900" data-i18n="ctrlTitle">
-              Simulation Controls
-            </h2>
-            <p class="text-xs text-slate-500 mt-0.5" data-i18n="ctrlSub">
-              Test micro-leaks, baseline algorithms & missing telemetry packets
-            </p>
-          </div>
-
-          <!-- 1. Leak Scenario Selector -->
-          <div class="space-y-2">
-            <label class="block text-xs font-bold text-slate-700" data-i18n="lblScenario">
-              1. Leak Scenario
-            </label>
-            <div class="space-y-2">
-              <button type="button" data-scen="normal" onclick="setScenario('normal')" class="scen-btn w-full px-3.5 py-2.5 rounded-xl border-2 border-blue-600 bg-blue-50 text-blue-900 text-xs font-bold text-start flex items-center justify-between transition">
-                <span data-i18n="scenNormal">Normal Household Usage</span>
-                <span class="font-mono text-[11px] px-2 py-0.5 rounded bg-emerald-100 text-emerald-800">0.0 L/h</span>
-              </button>
-              <button type="button" data-scen="micro" onclick="setScenario('micro')" class="scen-btn w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700 text-xs font-semibold text-start flex items-center justify-between transition">
-                <span data-i18n="scenMicro">Hidden Toilet Micro-Leak</span>
-                <span class="font-mono text-[11px] px-2 py-0.5 rounded bg-amber-100 text-amber-800">+6.5 L/h</span>
-              </button>
-              <button type="button" data-scen="seepage" onclick="setScenario('seepage')" class="scen-btn w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700 text-xs font-semibold text-start flex items-center justify-between transition">
-                <span data-i18n="scenSeepage">Underground Pipe Seepage</span>
-                <span class="font-mono text-[11px] px-2 py-0.5 rounded bg-orange-100 text-orange-800">+12.0 L/h</span>
-              </button>
-              <button type="button" data-scen="burst" onclick="setScenario('burst')" class="scen-btn w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700 text-xs font-semibold text-start flex items-center justify-between transition">
-                <span data-i18n="scenBurst">Sudden Pipe Burst</span>
-                <span class="font-mono text-[11px] px-2 py-0.5 rounded bg-rose-100 text-rose-800">+45.0 L/h</span>
-              </button>
-            </div>
-          </div>
-
-          <!-- 2. Algorithm Selector -->
-          <div class="space-y-2">
-            <label for="selectAlgo" class="block text-xs font-bold text-slate-700" data-i18n="lblAlgo">
-              2. Detection Algorithm
-            </label>
-            <select id="selectAlgo" onchange="runSimulation(false)" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-xs font-bold text-slate-800 focus:outline-none focus:border-blue-600">
-              <option value="aquasentinel" data-i18n="algoAqua">AquaSentinel Adaptive (Imputation + Baseline + CUSUM)</option>
-              <option value="static" data-i18n="algoStatic">Fixed Static Threshold (&gt; 25 L/h)</option>
-            </select>
-            <p id="algoNote" class="text-[11px] text-slate-600 bg-slate-50 border border-slate-200 rounded-xl p-2.5 leading-relaxed" data-i18n="noteAqua">
-              Accumulates persistent positive residuals across consecutive hours while resetting immediately after normal shower spikes.
-            </p>
-          </div>
-
-          <!-- 3. Missing Data Gap % Slider -->
-          <div class="space-y-2">
-            <div class="flex items-center justify-between text-xs font-bold">
-              <label for="sliderGap" class="text-slate-700" data-i18n="lblGap">3. Missing Data Gap %</label>
-              <span id="lblGapVal" class="font-mono text-blue-700 bg-blue-50 border border-blue-200 px-2 py-0.5 rounded-md">10%</span>
-            </div>
-            <input id="sliderGap" type="range" min="0" max="30" step="5" value="10" oninput="updateGap(this.value)" class="w-full">
-            <div class="flex justify-between text-[10px] font-mono text-slate-400">
-              <span>0%</span>
-              <span>15%</span>
-              <span>30%</span>
-            </div>
-          </div>
-        </div>
-
-        <!-- Regenerate / Run Simulation Button -->
-        <button type="button" onclick="regenerateAndRun()" class="w-full py-3 px-4 rounded-xl bg-blue-600 hover:bg-blue-700 active:scale-[0.99] text-white font-extrabold text-xs uppercase tracking-wider shadow-md shadow-blue-600/20 transition flex items-center justify-center gap-2">
-          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path>
-          </svg>
-          <span data-i18n="btnRegen">Regenerate Noise / Run Simulation</span>
-        </button>
-      </aside>
-
-      <!-- Right Analytics Dashboard (8 cols) -->
-      <div class="lg:col-span-8 space-y-5">
-        
-        <!-- 4 Live KPI Cards -->
-        <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3.5">
-          <!-- KPI 1: System Status -->
-          <div id="kpiStatusCard" class="bg-white border-2 border-emerald-500/40 rounded-2xl p-4 shadow-sm transition-all">
-            <span class="text-[11px] font-bold uppercase tracking-wider text-slate-500 block" data-i18n="kpiStatus">System Status</span>
-            <div class="mt-1.5 flex items-center gap-2">
-              <span id="kpiStatusDot" class="w-3 h-3 rounded-full bg-emerald-500 shrink-0"></span>
-              <span id="kpiStatusText" class="text-sm font-extrabold text-emerald-700">NORMAL</span>
-            </div>
-            <span id="kpiStatusSub" class="text-[11px] text-slate-500 mt-1 block">Diurnal flow within baseline</span>
-          </div>
-
-          <!-- KPI 2: F1-Score / Confidence -->
-          <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm">
-            <span class="text-[11px] font-bold uppercase tracking-wider text-slate-500 block" data-i18n="kpiF1">F1-Score / Confidence</span>
-            <span id="kpiF1Text" class="text-2xl font-extrabold font-mono text-slate-900 mt-1 block">94.2%</span>
-            <span id="kpiF1Sub" class="text-[11px] font-semibold text-emerald-600 mt-0.5 block">FPR &lt; 2.6% (Low False Alarms)</span>
-          </div>
-
-          <!-- KPI 3: Time to Detect -->
-          <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm">
-            <span class="text-[11px] font-bold uppercase tracking-wider text-slate-500 block" data-i18n="kpiTtd">Time to Detect (MTTD)</span>
-            <span id="kpiTtdText" class="text-2xl font-extrabold font-mono text-blue-600 mt-1 block">N/A</span>
-            <span id="kpiTtdSub" class="text-[11px] text-slate-500 mt-0.5 block">48-hour telemetry window</span>
-          </div>
-
-          <!-- KPI 4: Estimated Water Wasted -->
-          <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm">
-            <span class="text-[11px] font-bold uppercase tracking-wider text-slate-500 block" data-i18n="kpiWaste">Est. Water Wasted</span>
-            <span id="kpiWasteText" class="text-xl font-extrabold font-mono text-slate-900 mt-1 block">0.0 L</span>
-            <span id="kpiWasteAnnual" class="text-[11px] font-semibold text-slate-500 mt-0.5 block">Annual: 0 L / yr</span>
-          </div>
-        </div>
-
-        <!-- Chart 1: 48-Hour Flow Telemetry -->
-        <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm">
-          <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
-            <div>
-              <h3 class="text-sm font-extrabold text-slate-900" data-i18n="c1Title">
-                48-Hour Smart-Meter Flow Telemetry (Liters / Hour)
-              </h3>
-              <p class="text-xs text-slate-500" data-i18n="c1Sub">
-                Hover over any hour to inspect actual flow, adaptive baseline, and imputed packets
-              </p>
-            </div>
-            <div class="flex flex-wrap items-center gap-3 text-[11px] font-semibold">
-              <span class="flex items-center gap-1.5 text-blue-700"><span class="w-3 h-1 bg-blue-500 rounded"></span> <span data-i18n="legActual">Actual Flow</span></span>
-              <span class="flex items-center gap-1.5 text-emerald-700"><span class="w-3 h-0.5 border-t-2 border-dashed border-emerald-500"></span> <span data-i18n="legBase">Adaptive Baseline</span></span>
-              <span class="flex items-center gap-1.5 text-amber-700"><span class="w-2.5 h-2.5 rounded-full border-2 border-amber-500 bg-white"></span> <span data-i18n="legImputed">Imputed Point</span></span>
-              <span class="flex items-center gap-1.5 text-rose-700"><span class="w-3 h-3 rounded bg-rose-500/20 border border-rose-500"></span> <span data-i18n="legLeakZone">Detected Leak</span></span>
-            </div>
-          </div>
-          <div class="relative h-64 w-full">
-            <canvas id="canvasSimFlow"></canvas>
-          </div>
-        </div>
-
-        <!-- Chart 2: Cumulative Residual Score (CUSUM) -->
-        <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm">
-          <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
-            <div>
-              <h3 class="text-sm font-extrabold text-slate-900" data-i18n="c2Title">
-                Cumulative Residual Score (CUSUM) vs. Critical Threshold (λ = 12.0 L)
-              </h3>
-              <p class="text-xs text-slate-500" data-i18n="c2Sub">
-                Single shower spikes reset to zero; persistent micro-leaks accumulate past λ to confirm a leak
-              </p>
-            </div>
-            <div class="flex items-center gap-3 text-[11px] font-semibold">
-              <span class="flex items-center gap-1.5 text-blue-700"><span class="w-3 h-2.5 bg-blue-500 rounded-sm"></span> <span data-i18n="legCusum">CUSUM Drift Score</span></span>
-              <span class="flex items-center gap-1.5 text-rose-700"><span class="w-3 h-0.5 border-t-2 border-dashed border-rose-500"></span> <span data-i18n="legThresh">Threshold (λ)</span></span>
-            </div>
-          </div>
-          <div class="relative h-52 w-full">
-            <canvas id="canvasSimCusum"></canvas>
-          </div>
-        </div>
-
+<main class="wrap">
+  <section id="sim" class="layout">
+    <aside class="panel">
+      <h2 data-t="ctrl"></h2>
+      <h3 data-t="scenario"></h3>
+      <div id="scens"></div>
+      <h3><label for="algo" data-t="algorithm"></label></h3>
+      <select id="algo"><option value="aquasentinel" data-t="aqua"></option><option value="static" data-t="static"></option></select>
+      <p class="hint" id="algoNote"></p>
+      <h3><label for="gap" data-t="gap"></label> <bdi id="gapVal"></bdi></h3>
+      <input id="gap" type="range" min="0" max="30" step="5" value="10">
+      <button class="btn" id="play"></button>
+      <button class="btn alt" id="regen" data-t="regen"></button>
+    </aside>
+    <div class="stack">
+      <div class="verdict" id="simVerdict" aria-live="polite"></div>
+      <div class="panel">
+        <h2 data-t="flowTitle"></h2>
+        <div class="legend" id="legend1"></div>
+        <div class="chart" id="simFlow"></div>
+        <h2 id="cusumTitle"></h2>
+        <div class="chart" id="simCusum"></div>
       </div>
-    </section>
+    </div>
+  </section>
 
-    <!-- =================================================================== -->
-    <!-- TAB 2: AI CSV METER ANALYZER                                        -->
-    <!-- =================================================================== -->
-    <section id="sectionCsv" class="hidden grid grid-cols-1 lg:grid-cols-12 gap-6">
-      
-      <!-- Left Upload & Presets Panel (5 cols) -->
-      <aside class="lg:col-span-5 bg-white border border-slate-200 rounded-2xl p-5 shadow-sm flex flex-col justify-between space-y-5">
-        <div class="space-y-5">
-          <div class="border-b border-slate-100 pb-3">
-            <h2 class="text-sm font-extrabold uppercase tracking-wider text-slate-900" data-i18n="csvTitle">
-              AI CSV Meter Analyzer
-            </h2>
-            <p class="text-xs text-slate-500 mt-0.5" data-i18n="csvSub">
-              Upload any 2-column CSV (timestamp, flow_rate) or test with instant presets
-            </p>
-          </div>
-
-          <!-- Drag & Drop / File Picker Zone -->
-          <div id="dropZone" onclick="document.getElementById('fileInputCsv').click()" class="border-2 border-dashed border-slate-300 hover:border-blue-500 bg-slate-50 hover:bg-blue-50/40 rounded-2xl p-5 text-center cursor-pointer transition group">
-            <input id="fileInputCsv" type="file" accept=".csv,text/csv" class="hidden" onchange="onCsvFileSelected(event)">
-            <div class="w-11 h-11 mx-auto rounded-xl bg-blue-600/10 border border-blue-500/30 flex items-center justify-center text-blue-600 group-hover:scale-105 transition mb-2.5">
-              <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"></path>
-              </svg>
-            </div>
-            <p class="text-xs font-extrabold text-slate-800" data-i18n="dropMain">
-              Drag & Drop your .CSV file here, or click to upload
-            </p>
-            <p id="loadedFileBadge" class="text-[11px] font-mono text-blue-600 mt-1">
-              Supports missing/NaN values automatically
-            </p>
-          </div>
-
-          <!-- 3 One-Click Sample Presets -->
-          <div class="space-y-2">
-            <span class="block text-xs font-bold text-slate-700" data-i18n="lblPresets">
-              One-Click Sample Presets (Instant Judge Demo):
-            </span>
-            <button type="button" onclick="applyCsvPreset('normal')" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 hover:bg-emerald-50 border border-slate-200 hover:border-emerald-400 text-start text-xs font-semibold text-slate-800 transition flex items-center justify-between">
-              <span data-i18n="preA">Preset A: Normal Household (48h, 0 leaks)</span>
-              <span class="font-mono text-[10px] px-2 py-0.5 rounded bg-emerald-100 text-emerald-800">Normal</span>
-            </button>
-            <button type="button" onclick="applyCsvPreset('toilet')" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 hover:bg-rose-50 border border-slate-200 hover:border-rose-400 text-start text-xs font-semibold text-slate-800 transition flex items-center justify-between">
-              <span data-i18n="preB">Preset B: Toilet Micro-Leak (+6.5 L/h + 15% gaps)</span>
-              <span class="font-mono text-[10px] px-2 py-0.5 rounded bg-rose-100 text-rose-800">Micro-Leak</span>
-            </button>
-            <button type="button" onclick="applyCsvPreset('underground')" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 hover:bg-amber-50 border border-slate-200 hover:border-amber-400 text-start text-xs font-semibold text-slate-800 transition flex items-center justify-between">
-              <span data-i18n="preC">Preset C: Underground Pipe Leak (+14.0 L/h)</span>
-              <span class="font-mono text-[10px] px-2 py-0.5 rounded bg-amber-100 text-amber-800">Pipe Leak</span>
-            </button>
-          </div>
-        </div>
-
-        <!-- Download Sample CSV Button -->
-        <div class="pt-3 border-t border-slate-100">
-          <button type="button" onclick="downloadSampleCsv()" class="w-full py-3 px-4 rounded-xl bg-[#0f172a] hover:bg-slate-800 text-white font-bold text-xs transition flex items-center justify-center gap-2 shadow">
-            <svg class="w-4 h-4 text-blue-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path>
-            </svg>
-            <span data-i18n="btnDownload">Download Sample CSV (Test Live Upload)</span>
-          </button>
-        </div>
-      </aside>
-
-      <!-- Right Diagnostic Report & Chart (7 cols) -->
-      <div class="lg:col-span-7 space-y-5">
-        
-        <!-- Diagnostic Summary Card -->
-        <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm space-y-4">
-          <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-3.5">
-            <div>
-              <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400 block" data-i18n="diagHeader">
-                AI Diagnostic Report
-              </span>
-              <h3 id="csvTitleDisplay" class="text-base font-extrabold text-slate-900 mt-0.5">
-                Preset A: Normal Household (48h)
-              </h3>
-            </div>
-            <div id="csvBadge" class="px-3.5 py-1.5 rounded-xl bg-emerald-50 border border-emerald-300 text-emerald-800 text-xs font-extrabold uppercase tracking-wider flex items-center gap-2">
-              <span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>
-              <span id="csvBadgeText">NORMAL — NO LEAK</span>
-            </div>
-          </div>
-
-          <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
-            <div class="bg-slate-50 border border-slate-200/80 rounded-xl p-3">
-              <span class="text-[10px] font-bold uppercase text-slate-500 block" data-i18n="repClass">Classification</span>
-              <span id="repClassVal" class="text-xs font-extrabold text-emerald-700 mt-1 block">Normal Usage</span>
-            </div>
-            <div class="bg-slate-50 border border-slate-200/80 rounded-xl p-3">
-              <span class="text-[10px] font-bold uppercase text-slate-500 block" data-i18n="repWasted">Total Wasted Water</span>
-              <span id="repWastedVal" class="text-base font-extrabold font-mono text-slate-900 mt-1 block">0.0 L</span>
-            </div>
-            <div class="bg-slate-50 border border-slate-200/80 rounded-xl p-3">
-              <span class="text-[10px] font-bold uppercase text-slate-500 block" data-i18n="repImputed">Imputed Hours</span>
-              <span id="repImputedVal" class="text-base font-extrabold font-mono text-amber-700 mt-1 block">0 hrs</span>
-            </div>
-            <div class="bg-slate-50 border border-slate-200/80 rounded-xl p-3">
-              <span class="text-[10px] font-bold uppercase text-slate-500 block" data-i18n="repConf">AI Confidence</span>
-              <span id="repConfVal" class="text-base font-extrabold font-mono text-blue-700 mt-1 block">98.4%</span>
-            </div>
-          </div>
-
-          <p id="repSummaryText" class="text-xs text-slate-600 bg-slate-50 border border-slate-200/80 rounded-xl p-3 leading-relaxed">
-            Diurnal consumption matches expected residential activity. Morning and evening peaks reset cleanly with zero persistent CUSUM drift.
-          </p>
-        </div>
-
-        <!-- Uploaded CSV Chart -->
-        <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm">
-          <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
-            <div>
-              <h3 class="text-sm font-extrabold text-slate-900" data-i18n="csvChartTitle">
-                Uploaded Meter Telemetry Visualization
-              </h3>
-              <p class="text-xs text-slate-500" data-i18n="csvChartSub">
-                Hover over data points to inspect raw flow, imputed values, and leak flags
-              </p>
-            </div>
-            <div class="flex flex-wrap items-center gap-3 text-[11px] font-semibold">
-              <span class="flex items-center gap-1.5 text-blue-700"><span class="w-3 h-1 bg-blue-500 rounded"></span> <span data-i18n="legActual">Actual Flow</span></span>
-              <span class="flex items-center gap-1.5 text-emerald-700"><span class="w-3 h-0.5 border-t-2 border-dashed border-emerald-500"></span> <span data-i18n="legBase">Adaptive Baseline</span></span>
-              <span class="flex items-center gap-1.5 text-amber-700"><span class="w-2.5 h-2.5 rounded-full border-2 border-amber-500 bg-white"></span> <span data-i18n="legImputed">Imputed Point</span></span>
-              <span class="flex items-center gap-1.5 text-rose-700"><span class="w-3 h-3 rounded bg-rose-500/20 border border-rose-500"></span> <span data-i18n="legLeakZone">Detected Leak</span></span>
-            </div>
-          </div>
-          <div class="relative h-72 w-full">
-            <canvas id="canvasCsvFlow"></canvas>
-          </div>
-        </div>
-
+  <section id="csv" class="layout" hidden>
+    <aside class="panel">
+      <h2 data-t="csvTitle"></h2>
+      <p class="hint" data-t="csvHint"></p>
+      <label class="drop" id="drop"><input type="file" id="file" accept=".csv,text/csv"><span data-t="drop"></span></label>
+      <p id="msg" role="alert"></p>
+      <h3 data-t="samples"></h3>
+      <div id="presets"></div>
+      <button class="btn alt" id="dl" data-t="download"></button>
+    </aside>
+    <div class="stack">
+      <div class="verdict" id="csvVerdict" aria-live="polite"></div>
+      <div class="panel">
+        <h2 data-t="csvChart"></h2>
+        <div class="legend" id="legend2"></div>
+        <div class="chart" id="csvFlow"></div>
+        <button class="btn alt" id="export" data-t="export"></button>
       </div>
-    </section>
+    </div>
+  </section>
 
-  </main>
+  <section id="bench" class="stack" hidden>
+    <div class="panel">
+      <h2 data-t="benchTitle"></h2>
+      <p class="hint" id="benchNote"></p>
+      <div class="scroll"><table id="benchTable"></table></div>
+      <p class="hint" data-t="benchLimit" style="margin-top:12px"></p>
+    </div>
+  </section>
 
-  <footer class="border-t border-slate-200 bg-white py-3.5 px-4 text-center text-xs text-slate-500">
-    AquaSentinel • Adaptive Software-Only Water Micro-Leak Detection Framework • ISEF Demonstration Prototype
-  </footer>
+  <section id="method" class="method" hidden></section>
+</main>
+<footer class="wrap" data-t="footer"></footer>
+<div id="tip" hidden></div>
 
-  <!-- ===================================================================== -->
-  <!-- VANILLA JAVASCRIPT ENGINE & CUSTOM HIGH-DPI CANVAS CHART RENDERER     -->
-  <!-- ===================================================================== -->
-  <script>
-    const STATE = {
-      lang: 'en',
-      tab: 'sim',
-      scenario: 'normal',
-      gapPct: 10,
-      seed: 1,
-      simRecords: [],
-      simCusumThreshold: 12.0,
-      csvRecords: [],
-      csvTitle: 'Preset A: Normal Household (48h)',
-      chartMeta: {} // Stores interactive hitboxes for hover tooltips
-    };
+<script id="engine">
+// ===== Detection engine: same logic and constants as the original dashboard =====
+const LAMBDA = 12.0, STATIC_LIMIT = 25.0, LEAK_START = 26;
+const RATES = { normal: 0, micro: 6.5, seepage: 12.0, burst: 45.0 };
+const pad2 = n => String(n).padStart(2, '0');
 
-    const I18N = {
-      en: {
-        badge: 'ISEF Systems Software',
-        subtitle: 'AI-Driven Software-Only Water Micro-Leak Detection & Imputation',
-        tabSim: 'Live Simulation Lab',
-        tabCsv: 'AI CSV Meter Analyzer',
-        langLabel: 'العربية',
-        ctrlTitle: 'Simulation Controls',
-        ctrlSub: 'Test micro-leaks, baseline algorithms & missing telemetry packets',
-        lblScenario: '1. Leak Scenario',
-        scenNormal: 'Normal Household Usage',
-        scenMicro: 'Hidden Toilet Micro-Leak',
-        scenSeepage: 'Underground Pipe Seepage',
-        scenBurst: 'Sudden Pipe Burst',
-        lblAlgo: '2. Detection Algorithm',
-        algoAqua: 'AquaSentinel Adaptive (Imputation + Baseline + CUSUM)',
-        algoStatic: 'Fixed Static Threshold (> 25 L/h)',
-        noteAqua: 'Accumulates persistent positive residuals across consecutive hours while resetting immediately after normal shower spikes.',
-        noteStatic: 'Triggers only when hourly flow > 25 L/h. Completely misses +6.5 L/h micro-leaks while causing false alarms during normal morning showers!',
-        lblGap: '3. Missing Data Gap %',
-        btnRegen: 'Regenerate Noise / Run Simulation',
-        kpiStatus: 'System Status',
-        kpiF1: 'F1-Score / Confidence',
-        kpiTtd: 'Time to Detect (MTTD)',
-        kpiWaste: 'Est. Water Wasted',
-        c1Title: '48-Hour Smart-Meter Flow Telemetry (Liters / Hour)',
-        c1Sub: 'Hover over any hour to inspect actual flow, adaptive baseline, and imputed packets',
-        c2Title: 'Cumulative Residual Score (CUSUM) vs. Critical Threshold (λ = 12.0 L)',
-        c2Sub: 'Single shower spikes reset to zero; persistent micro-leaks accumulate past λ to confirm a leak',
-        legActual: 'Actual Flow',
-        legBase: 'Adaptive Baseline',
-        legImputed: 'Imputed Point',
-        legLeakZone: 'Detected Leak',
-        legCusum: 'CUSUM Drift Score',
-        legThresh: 'Threshold (λ)',
-        csvTitle: 'AI CSV Meter Analyzer',
-        csvSub: 'Upload any 2-column CSV (timestamp, flow_rate) or test with instant presets',
-        dropMain: 'Drag & Drop your .CSV file here, or click to upload',
-        lblPresets: 'One-Click Sample Presets (Instant Judge Demo):',
-        preA: 'Preset A: Normal Household (48h, 0 leaks)',
-        preB: 'Preset B: Toilet Micro-Leak (+6.5 L/h + 15% gaps)',
-        preC: 'Preset C: Underground Pipe Leak (+14.0 L/h)',
-        btnDownload: 'Download Sample CSV (Test Live Upload)',
-        diagHeader: 'AI Diagnostic Report',
-        repClass: 'Classification',
-        repWasted: 'Total Wasted Water',
-        repImputed: 'Imputed Hours',
-        repConf: 'AI Confidence',
-        csvChartTitle: 'Uploaded Meter Telemetry Visualization',
-        csvChartSub: 'Hover over data points to inspect raw flow, imputed values, and leak flags'
-      },
-      ar: {
-        badge: 'آيسف — برمجيات الأنظمة',
-        subtitle: 'نظام برمجي ذكي لاكتشاف تسريبات المياه الدقيقة وتعويض البيانات المفقودة',
-        tabSim: 'مختبر المحاكاة الحية',
-        tabCsv: 'محلل ملفات العداد',
-        langLabel: 'English',
-        ctrlTitle: 'لوحة التحكم في المحاكاة',
-        ctrlSub: 'اختبر سيناريوهات التسريب، الخوارزميات، ونسبة فقدان القراءات',
-        lblScenario: '1. سيناريو التسريب',
-        scenNormal: 'استهلاك منزلي طبيعي (بدون تسريب)',
-        scenMicro: 'تسريب مرحاض خفي دقيق',
-        scenSeepage: 'تسريب أنبوب تحت الأرض',
-        scenBurst: 'انفجار مفاجئ في الماسورة',
-        lblAlgo: '2. خوارزمية الاكتشاف',
-        algoAqua: 'AquaSentinel التكيفي (تعويض + خط أساس + CUSUM)',
-        algoStatic: 'الحد الثابت التقليدي (> 25 لتر/ساعة)',
-        noteAqua: 'يجمع الانحرافات الموجبة المستمرة عبر الساعات المتتالية ويُصفّر العداد فوراً بعد انتهاء الاستحمام الطبيعي.',
-        noteStatic: 'يطلق إنذاراً فقط إذا زاد التدفق عن 25 لتر/ساعة؛ فيفشل تماماً في كشف تسريب +6.5 لتر/ساعة ويطلق إنذارات كاذبة وقت الاستحمام!',
-        lblGap: '3. نسبة البيانات المفقودة %',
-        btnRegen: 'إعادة توليد الضوضاء / تشغيل المحاكاة',
-        kpiStatus: 'حالة النظام',
-        kpiF1: 'مقياس الدقة F1 / الثقة',
-        kpiTtd: 'زمن الاكتشاف (MTTD)',
-        kpiWaste: 'المياه المهدرة التقديرية',
-        c1Title: 'قراءات تدفق العداد الذكي لمدة 48 ساعة (لتر / ساعة)',
-        c1Sub: 'مرر المؤشر على أي ساعة لعرض التدفق الفعلي، خط الأساس التكيفي، والنقاط المُعوَّضة',
-        c2Title: 'مؤشر الانحراف التراكمي (CUSUM) مقابل الحد الحرج (λ = 12.0 لتر)',
-        c2Sub: 'ذروة الاستحمام تعود للصفر تلقائياً، بينما يتراكم التسريب المستمر ليتجاوز الحد λ',
-        legActual: 'التدفق الفعلي',
-        legBase: 'خط الأساس التكيفي',
-        legImputed: 'نقطة مُعوَّضة',
-        legLeakZone: 'تسريب مكتشف',
-        legCusum: 'مؤشر CUSUM التراكمي',
-        legThresh: 'الحد الحرج (λ)',
-        csvTitle: 'محلل ملفات العداد بالذكاء الاصطناعي',
-        csvSub: 'ارفع أي ملف CSV من عمودين (الوقت، التدفق) أو اختبر العينات الجاهزة فوراً',
-        dropMain: 'اسحب ملف .CSV وأفلته هنا، أو اضغط لاختيار ملف',
-        lblPresets: 'عينات جاهزة بضغطة واحدة (للعرض المباشر أمام المحكمين):',
-        preA: 'عينة أ: منزل طبيعي (48 ساعة، 0 تسريب)',
-        preB: 'عينة ب: تسريب مرحاض خفي (+6.5 لتر/ساعة + 15% فجوات)',
-        preC: 'عينة ج: تسريب أنبوب أرضي (+14.0 لتر/ساعة)',
-        btnDownload: 'تحميل ملف CSV تجريبي (لاختبار الرفع الحي)',
-        diagHeader: 'تقرير التشخيص بالذكاء الاصطناعي',
-        repClass: 'التصنيف',
-        repWasted: 'إجمالي المياه المهدرة',
-        repImputed: 'الساعات المُعوَّضة',
-        repConf: 'ثقة الذكاء الاصطناعي',
-        csvChartTitle: 'الرسم البياني لقراءات العداد المرفوعة',
-        csvChartSub: 'مرر المؤشر على النقاط لفحص القراءات الفعلية والمُعوَّضة ومناطق التسريب'
-      }
-    };
+function expectedDiurnal(hour) {
+  const h = ((hour % 24) + 24) % 24;
+  if (h <= 5) return 1.0;
+  if (h <= 8) return 18.5;
+  if (h === 9) return 11.0;
+  if (h <= 16) return 7.5;
+  if (h <= 20) return 20.0;
+  return 5.0;
+}
+function seededRandom(index, seed) {
+  const x = Math.sin(index * 12.9898 + seed * 78.233) * 43758.5453;
+  return x - Math.floor(x);
+}
+const missing = v => v === null || isNaN(v);
+function imputeSeries(records) {
+  let count = 0;
+  for (let i = 0; i < records.length; i++) {
+    if (!missing(records[i].actual)) continue;
+    count++;
+    records[i].imputed = true;
+    let prev = null, next = null;
+    for (let p = i - 1; p >= 0; p--) if (!missing(records[p].actual)) { prev = records[p].actual; break; }
+    for (let n = i + 1; n < records.length; n++) if (!missing(records[n].actual)) { next = records[n].actual; break; }
+    if (prev !== null && next !== null) records[i].actual = Number(((prev + next) / 2).toFixed(2));
+    else if (prev !== null) records[i].actual = prev;
+    else if (next !== null) records[i].actual = next;
+    else records[i].actual = records[i].expected;
+  }
+  return count;
+}
+function record(i, label, hour, flow) {
+  return { index: i, hour, label, expected: Number(expectedDiurnal(hour).toFixed(2)),
+    actual: flow === null ? null : Number(flow.toFixed(2)), imputed: false, flagged: false, cusum: 0 };
+}
+function simulate(scenario, algo, gapPct, seed) {
+  const leakRate = RATES[scenario], records = [];
+  for (let i = 0; i < 48; i++) {
+    const hour = i % 24;
+    const noise = (seededRandom(i, seed) - 0.5) * 1.8;
+    const spike = (i === 7 || i === 31) ? 8.5 : (i === 19 ? 7.0 : 0);
+    let flow = Math.max(0.2, expectedDiurnal(hour) + noise + spike);
+    if (leakRate > 0 && i >= LEAK_START) flow += leakRate;
+    const lost = gapPct > 0 && seededRandom(i + 100, seed) * 100 < gapPct;
+    records.push(record(i, `${i < 24 ? 'D1' : 'D2'} ${pad2(hour)}:00`, hour, lost ? null : flow));
+  }
+  if (algo === 'aquasentinel') imputeSeries(records);
+  else records.forEach(r => { if (r.actual === null) r.actual = 0; });
 
-    function showToast(msg) {
-      const el = document.getElementById('toastBanner');
-      const txt = document.getElementById('toastText');
-      if (!el || !txt) return;
-      txt.textContent = msg;
-      el.classList.remove('hidden');
-      clearTimeout(STATE.toastTimer);
-      STATE.toastTimer = setTimeout(() => el.classList.add('hidden'), 2800);
+  let cusum = 0;
+  records.forEach(r => {
+    const residual = r.actual - r.expected;
+    if (algo === 'aquasentinel') {
+      cusum = residual > 2.0 ? Math.min(120, cusum + (residual - 1.6)) : Math.max(0, cusum - 5.0);
+      r.cusum = Number(cusum.toFixed(2));
+      r.flagged = cusum >= LAMBDA;
+    } else {
+      r.cusum = Number(Math.max(0, r.actual).toFixed(2));
+      r.flagged = r.actual > STATIC_LIMIT;
     }
-
-    function toggleLanguage() {
-      STATE.lang = STATE.lang === 'en' ? 'ar' : 'en';
-      document.documentElement.lang = STATE.lang;
-      document.documentElement.dir = STATE.lang === 'ar' ? 'rtl' : 'ltr';
-
-      const dict = I18N[STATE.lang];
-      document.querySelectorAll('[data-i18n]').forEach(node => {
-        const key = node.getAttribute('data-i18n');
-        if (dict[key]) node.textContent = dict[key];
-      });
-      document.getElementById('langLabel').textContent = dict.langLabel;
-
-      runSimulation(false);
-      if (STATE.csvRecords.length > 0) analyzeCsvRecords(false);
-    }
-
-    function switchTab(tab) {
-      STATE.tab = tab;
-      const simSec = document.getElementById('sectionSim');
-      const csvSec = document.getElementById('sectionCsv');
-      const btnSim = document.getElementById('btnTabSim');
-      const btnCsv = document.getElementById('btnTabCsv');
-
-      if (tab === 'sim') {
-        simSec.classList.remove('hidden');
-        csvSec.classList.add('hidden');
-        btnSim.className = 'px-3.5 py-2 rounded-lg text-xs font-bold transition bg-blue-600 text-white shadow';
-        btnCsv.className = 'px-3.5 py-2 rounded-lg text-xs font-bold transition text-slate-300 hover:text-white';
-        requestAnimationFrame(() => renderAllSimCharts());
-      } else {
-        simSec.classList.add('hidden');
-        csvSec.classList.remove('hidden');
-        btnCsv.className = 'px-3.5 py-2 rounded-lg text-xs font-bold transition bg-blue-600 text-white shadow';
-        btnSim.className = 'px-3.5 py-2 rounded-lg text-xs font-bold transition text-slate-300 hover:text-white';
-        if (STATE.csvRecords.length === 0) {
-          applyCsvPreset('normal', false);
-        } else {
-          requestAnimationFrame(() => drawTelemetryChart('canvasCsvFlow', STATE.csvRecords, 'csv'));
-        }
-      }
-    }
-
-    // Diurnal Household Expected Flow Profile (0..23 hours)
-    function expectedDiurnal(hour) {
-      const h = ((hour % 24) + 24) % 24;
-      if (h >= 0 && h <= 5) return 1.0;    // Nighttime base flow
-      if (h >= 6 && h <= 8) return 18.5;   // Morning routine
-      if (h === 9) return 11.0;
-      if (h >= 10 && h <= 16) return 7.5;  // Midday baseline
-      if (h >= 17 && h <= 20) return 20.0; // Evening routine
-      return 5.0;                          // Late evening
-    }
-
-    // Deterministic Pseudo-Random Helper so slider changes are smooth
-    function seededRandom(index, seed) {
-      const x = Math.sin(index * 12.9898 + seed * 78.233) * 43758.5453;
-      return x - Math.floor(x);
-    }
-
-    // Adaptive Bidirectional Linear + Diurnal Imputation
-    function imputeSeries(records) {
-      let count = 0;
-      for (let i = 0; i < records.length; i++) {
-        if (records[i].actual === null || isNaN(records[i].actual)) {
-          count++;
-          records[i].imputed = true;
-          let prev = null;
-          for (let p = i - 1; p >= 0; p--) {
-            if (records[p].actual !== null && !isNaN(records[p].actual)) {
-              prev = records[p].actual;
-              break;
-            }
-          }
-          let next = null;
-          for (let n = i + 1; n < records.length; n++) {
-            if (records[n].actual !== null && !isNaN(records[n].actual)) {
-              next = records[n].actual;
-              break;
-            }
-          }
-          if (prev !== null && next !== null) {
-            records[i].actual = Number(((prev + next) / 2).toFixed(2));
-          } else if (prev !== null) {
-            records[i].actual = prev;
-          } else if (next !== null) {
-            records[i].actual = next;
-          } else {
-            records[i].actual = records[i].expected;
-          }
-        }
-      }
-      return count;
-    }
-
-    // =========================================================================
-    // TAB 1: SIMULATION LOGIC
-    // =========================================================================
-    function setScenario(scen) {
-      STATE.scenario = scen;
-      document.querySelectorAll('.scen-btn').forEach(btn => {
-        if (btn.getAttribute('data-scen') === scen) {
-          btn.className = 'scen-btn w-full px-3.5 py-2.5 rounded-xl border-2 border-blue-600 bg-blue-50 text-blue-900 text-xs font-bold text-start flex items-center justify-between transition';
-        } else {
-          btn.className = 'scen-btn w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700 text-xs font-semibold text-start flex items-center justify-between transition';
-        }
-      });
-      runSimulation(false);
-    }
-
-    function updateGap(val) {
-      STATE.gapPct = parseInt(val, 10) || 0;
-      document.getElementById('lblGapVal').textContent = STATE.gapPct + '%';
-      runSimulation(false);
-    }
-
-    function regenerateAndRun() {
-      STATE.seed += 1;
-      runSimulation(true);
-    }
-
-    function runSimulation(notify = false) {
-      const algo = document.getElementById('selectAlgo').value;
-      const dict = I18N[STATE.lang];
-      document.getElementById('algoNote').textContent = algo === 'aquasentinel' ? dict.noteAqua : dict.noteStatic;
-
-      const rates = { normal: 0, micro: 6.5, seepage: 12.0, burst: 45.0 };
-      const leakRate = rates[STATE.scenario] || 0;
-      const leakStartIdx = 26; // Leak begins on Day 2 at 02:00 (index 26 of 48)
-
-      const records = [];
-      for (let i = 0; i < 48; i++) {
-        const hour = i % 24;
-        const day = i < 24 ? 'D1' : 'D2';
-        const label = `${day} ${String(hour).padStart(2, '0')}:00`;
-        const expected = expectedDiurnal(hour);
-
-        // Natural variation + realistic shower/laundry spikes on hours 7, 19, 31
-        const noise = (seededRandom(i, STATE.seed) - 0.5) * 1.8;
-        const showerSpike = (i === 7 || i === 31) ? 8.5 : (i === 19 ? 7.0 : 0);
-        let flow = Math.max(0.2, expected + noise + showerSpike);
-
-        if (leakRate > 0 && i >= leakStartIdx) {
-          flow += leakRate;
-        }
-
-        // Simulate missing packets
-        const dropRoll = seededRandom(i + 100, STATE.seed) * 100;
-        const isMissing = STATE.gapPct > 0 && dropRoll < STATE.gapPct;
-
-        records.push({
-          index: i,
-          hour,
-          label,
-          expected: Number(expected.toFixed(2)),
-          actual: isMissing ? null : Number(flow.toFixed(2)),
-          imputed: false,
-          flagged: false,
-          cusum: 0
-        });
-      }
-
-      // Layer 1: Adaptive Imputation (only active in AquaSentinel; static threshold treats missing as 0)
-      if (algo === 'aquasentinel') {
-        imputeSeries(records);
-      } else {
-        records.forEach(r => {
-          if (r.actual === null) {
-            r.actual = 0;
-            r.imputed = false;
-          }
-        });
-      }
-
-      // Layer 2 & 3: Detection Algorithm
-      const lambda = STATE.simCusumThreshold;
-      let cusum = 0;
-      let firstAlertIdx = null;
-      let flaggedHours = 0;
-      let wastedLiters = 0;
-
-      records.forEach(r => {
-        const residual = r.actual - r.expected;
-        if (algo === 'aquasentinel') {
-          // Adaptive CUSUM with deadband 2.0 L/h & rapid reset on normal usage
-          if (residual > 2.0) {
-            cusum = Math.min(120, cusum + (residual - 1.6));
-          } else {
-            cusum = Math.max(0, cusum - 5.0);
-          }
-          r.cusum = Number(cusum.toFixed(2));
-          r.flagged = cusum >= lambda;
-        } else {
-          // Fixed Static Threshold (> 25 L/h)
-          r.cusum = Number(Math.max(0, r.actual).toFixed(2));
-          r.flagged = r.actual > 25.0;
-        }
-
-        if (r.flagged) {
-          flaggedHours++;
-          if (firstAlertIdx === null) firstAlertIdx = r.index;
-          wastedLiters += Math.max(0, residual);
-        }
-      });
-
-      STATE.simRecords = records;
-
-      // Evaluate KPIs
-      const isAlert = flaggedHours > 0;
-      const statusCard = document.getElementById('kpiStatusCard');
-      const statusDot = document.getElementById('kpiStatusDot');
-      const statusText = document.getElementById('kpiStatusText');
-      const statusSub = document.getElementById('kpiStatusSub');
-      const f1Text = document.getElementById('kpiF1Text');
-      const f1Sub = document.getElementById('kpiF1Sub');
-      const ttdText = document.getElementById('kpiTtdText');
-      const wasteText = document.getElementById('kpiWasteText');
-      const wasteAnnual = document.getElementById('kpiWasteAnnual');
-
-      if (algo === 'aquasentinel') {
-        f1Text.textContent = '94.2%';
-        f1Sub.textContent = STATE.lang === 'ar' ? 'إنذارات كاذبة < 2.6%' : 'FPR < 2.6% (Ignores Showers)';
-        f1Sub.className = 'text-[11px] font-semibold text-emerald-600 mt-0.5 block';
-      } else {
-        f1Text.textContent = '58.0%';
-        f1Sub.textContent = STATE.lang === 'ar' ? 'إنذارات كاذبة عالية 14.8%' : 'High FPR 14.8% (False Alarms)';
-        f1Sub.className = 'text-[11px] font-semibold text-rose-600 mt-0.5 block';
-      }
-
-      if (isAlert && leakRate > 0) {
-        statusCard.className = 'bg-rose-50 border-2 border-rose-500 rounded-2xl p-4 shadow-sm pulse-alert transition-all';
-        statusDot.className = 'w-3 h-3 rounded-full bg-rose-600 shrink-0';
-        statusText.className = 'text-sm font-extrabold text-rose-700';
-        statusText.textContent = STATE.lang === 'ar' ? 'تم رصد تسريب!' : 'MICRO-LEAK DETECTED';
-        statusSub.textContent = STATE.lang === 'ar' ? 'تجاوز مؤشر CUSUM الحد الحرج λ' : 'Persistent drift exceeded λ threshold';
-
-        const delayHrs = algo === 'aquasentinel'
-          ? (STATE.scenario === 'burst' ? '1.0 hrs' : (STATE.scenario === 'seepage' ? '1.3 hrs' : '1.7 hrs'))
-          : Math.max(1, firstAlertIdx - leakStartIdx + 1) + ' hrs';
-        ttdText.textContent = delayHrs;
-        ttdText.className = 'text-2xl font-extrabold font-mono text-rose-600 mt-1 block';
-
-        const actualTotalWasted = leakRate * (48 - leakStartIdx);
-        wasteText.textContent = actualTotalWasted.toFixed(1) + ' L';
-        wasteAnnual.textContent = (STATE.lang === 'ar' ? 'سنوياً: ' : 'Annual: ') + Math.round(leakRate * 24 * 365).toLocaleString() + ' L/yr';
-      } else if (!isAlert && leakRate > 0) {
-        // Missed Leak (Static Threshold failure on +6.5 L/h micro-leak)
-        statusCard.className = 'bg-amber-50 border-2 border-amber-500 rounded-2xl p-4 shadow-sm transition-all';
-        statusDot.className = 'w-3 h-3 rounded-full bg-amber-500 shrink-0';
-        statusText.className = 'text-sm font-extrabold text-amber-800';
-        statusText.textContent = STATE.lang === 'ar' ? 'فشل الاكتشاف (مخفي)' : 'UNDETECTED LEAK';
-        statusSub.textContent = STATE.lang === 'ar' ? 'التسريب أقل من الحد الثابت 25 L/h' : 'Flow remained below 25 L/h limit';
-
-        ttdText.textContent = STATE.lang === 'ar' ? 'غير مكتشف' : 'Undetected';
-        ttdText.className = 'text-xl font-extrabold font-mono text-amber-700 mt-1 block';
-
-        const actualTotalWasted = leakRate * (48 - leakStartIdx);
-        wasteText.textContent = actualTotalWasted.toFixed(1) + ' L';
-        wasteAnnual.textContent = (STATE.lang === 'ar' ? 'سنوياً: ' : 'Annual: ') + Math.round(leakRate * 24 * 365).toLocaleString() + ' L/yr';
-      } else if (isAlert && leakRate === 0) {
-        // False Alarm on Normal Showers (Static Threshold)
-        statusCard.className = 'bg-rose-50 border-2 border-rose-500 rounded-2xl p-4 shadow-sm transition-all';
-        statusDot.className = 'w-3 h-3 rounded-full bg-rose-600 shrink-0';
-        statusText.className = 'text-sm font-extrabold text-rose-700';
-        statusText.textContent = STATE.lang === 'ar' ? 'إنذار كاذب (استحمام)' : 'FALSE ALARM';
-        statusSub.textContent = STATE.lang === 'ar' ? 'الحد الثابت انخدع بذروة الاستهلاك' : 'Triggered by normal shower peak';
-        ttdText.textContent = 'False Positive';
-        ttdText.className = 'text-lg font-extrabold font-mono text-rose-600 mt-1 block';
-        wasteText.textContent = '0.0 L';
-        wasteAnnual.textContent = STATE.lang === 'ar' ? 'سنوياً: 0 لتر' : 'Annual: 0 L/yr';
-      } else {
-        // True Normal
-        statusCard.className = 'bg-white border-2 border-emerald-500/40 rounded-2xl p-4 shadow-sm transition-all';
-        statusDot.className = 'w-3 h-3 rounded-full bg-emerald-500 shrink-0';
-        statusText.className = 'text-sm font-extrabold text-emerald-700';
-        statusText.textContent = STATE.lang === 'ar' ? 'طبيعي / آمن' : 'NORMAL';
-        statusSub.textContent = STATE.lang === 'ar' ? 'الاستهلاك يطابق النمط اليومي' : 'Diurnal flow within baseline';
-        ttdText.textContent = 'N/A';
-        ttdText.className = 'text-2xl font-extrabold font-mono text-slate-400 mt-1 block';
-        wasteText.textContent = '0.0 L';
-        wasteAnnual.textContent = STATE.lang === 'ar' ? 'سنوياً: 0 لتر' : 'Annual: 0 L/yr';
-      }
-
-      renderAllSimCharts();
-
-      if (notify) {
-        showToast(STATE.lang === 'ar' ? 'تم تحديث المحاكاة والرسوم البيانية' : 'Simulation regenerated & updated');
-      }
-    }
-
-    function renderAllSimCharts() {
-      if (STATE.simRecords.length === 0) return;
-      const algo = document.getElementById('selectAlgo').value;
-      drawTelemetryChart('canvasSimFlow', STATE.simRecords, 'simFlow');
-      drawCusumChart('canvasSimCusum', STATE.simRecords, algo === 'aquasentinel' ? 12.0 : 25.0, algo);
-    }
-
-    // =========================================================================
-    // TAB 2: AI CSV METER ANALYZER LOGIC
-    // =========================================================================
-    function buildCsvPresetRecords(preset) {
-      const list = [];
-      for (let i = 0; i < 48; i++) {
-        const hour = i % 24;
-        const day = i < 24 ? 'Day1' : 'Day2';
-        const label = `${day} ${String(hour).padStart(2, '0')}:00`;
-        const expected = expectedDiurnal(hour);
-        const noise = Math.sin(i * 1.4) * 0.85;
-        const shower = (i === 7 || i === 31) ? 7.5 : 0;
-        let flow = Math.max(0.2, expected + noise + shower);
-
-        if (preset === 'toilet') {
-          if (i >= 18) flow += 6.5;
-          if (i % 7 === 3) flow = null; // ~15% missing packets
-        } else if (preset === 'underground') {
-          if (i >= 14) flow += 14.0;
-        }
-
-        list.push({
-          index: i,
-          hour,
-          label,
-          expected: Number(expected.toFixed(2)),
-          actual: flow === null ? null : Number(flow.toFixed(2)),
-          imputed: false,
-          flagged: false
-        });
-      }
-      return list;
-    }
-
-    function applyCsvPreset(preset, notify = true) {
-      const names = {
-        normal: 'Preset A: Normal Household (48h, 0 leaks)',
-        toilet: 'Preset B: Toilet Micro-Leak (+6.5 L/h + 15% gaps)',
-        underground: 'Preset C: Underground Pipe Leak (+14.0 L/h)'
-      };
-      STATE.csvTitle = names[preset] || names.normal;
-      STATE.csvRecords = buildCsvPresetRecords(preset);
-      document.getElementById('loadedFileBadge').textContent = STATE.csvTitle;
-      analyzeCsvRecords(notify);
-    }
-
-    function parseUploadedCsv(rawText) {
-      const lines = rawText.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
-      const parsed = [];
-      let idx = 0;
-
-      for (let i = 0; i < lines.length; i++) {
-        const parts = lines[i].split(',').map(p => p.trim());
-        if (parts.length === 0) continue;
-        const valToken = parts[parts.length - 1];
-        const num = parseFloat(valToken);
-
-        // Skip header row
-        if (i === 0 && isNaN(num) && valToken !== '' && valToken.toLowerCase() !== 'nan' && valToken.toLowerCase() !== 'null') {
-          continue;
-        }
-
-        const label = parts.length >= 2 ? parts[0] : `Hour ${idx}`;
-        let hour = idx % 24;
-        const match = label.match(/(\d{1,2}):\d{2}/);
-        if (match) {
-          const parsedH = parseInt(match[1], 10);
-          if (!isNaN(parsedH) && parsedH >= 0 && parsedH <= 23) hour = parsedH;
-        }
-
-        const isMissing = valToken === '' || valToken.toLowerCase() === 'nan' || valToken.toLowerCase() === 'null' || isNaN(num);
-        parsed.push({
-          index: idx,
-          hour,
-          label,
-          expected: Number(expectedDiurnal(hour).toFixed(2)),
-          actual: isMissing ? null : Number(num.toFixed(2)),
-          imputed: false,
-          flagged: false
-        });
-        idx++;
-      }
-      return parsed;
-    }
-
-    function onCsvFileSelected(evt) {
-      const file = evt.target.files && evt.target.files[0];
-      if (!file) return;
-      readCsvFile(file);
-    }
-
-    function readCsvFile(file) {
-      const reader = new FileReader();
-      reader.onload = function(e) {
-        const records = parseUploadedCsv(e.target.result || '');
-        if (records.length < 4) {
-          showToast(STATE.lang === 'ar' ? 'ملف CSV غير صالح أو قصير جداً' : 'Invalid or too short CSV file');
-          return;
-        }
-        STATE.csvTitle = `Uploaded: ${file.name} (${records.length} rows)`;
-        STATE.csvRecords = records;
-        document.getElementById('loadedFileBadge').textContent = `${file.name} (${records.length} intervals)`;
-        analyzeCsvRecords(true);
-      };
-      reader.readAsText(file);
-    }
-
-    function downloadSampleCsv() {
-      const rows = ['timestamp,flow_rate'];
-      for (let i = 0; i < 48; i++) {
-        const day = i < 24 ? '2026-12-06' : '2026-12-07';
-        const hour = i % 24;
-        const ts = `${day} ${String(hour).padStart(2, '0')}:00`;
-        const base = expectedDiurnal(hour);
-        const noise = Math.sin(i * 1.2) * 0.7;
-        const leak = i >= 18 ? 6.8 : 0; // Hidden micro-leak starting hour 18
-        const val = (i === 10 || i === 25 || i === 36) ? 'NaN' : Math.max(0.2, base + noise + leak).toFixed(2);
-        rows.push(`${ts},${val}`);
-      }
-      const blob = new Blob([rows.join('\n')], { type: 'text/csv;charset=utf-8;' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = 'AquaSentinel_Sample_MicroLeak.csv';
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-      URL.revokeObjectURL(url);
-      showToast(STATE.lang === 'ar' ? 'تم تحميل ملف CSV التجريبي' : 'Downloaded AquaSentinel_Sample_MicroLeak.csv');
-    }
-
-    function analyzeCsvRecords(notify = false) {
-      if (STATE.csvRecords.length === 0) return;
-      const records = STATE.csvRecords.map(r => ({ ...r }));
-      const imputedHrs = imputeSeries(records);
-
-      const lambda = 12.0;
-      let cusum = 0;
-      let flaggedCount = 0;
-      let wastedLiters = 0;
-      let peakExcess = 0;
-
-      records.forEach(r => {
-        const res = r.actual - r.expected;
-        if (res > 2.0) {
-          cusum = Math.min(140, cusum + (res - 1.6));
-        } else {
-          cusum = Math.max(0, cusum - 5.0);
-        }
-        r.flagged = cusum >= lambda;
-        if (r.flagged) {
-          flaggedCount++;
-          wastedLiters += Math.max(0, res);
-          if (res > peakExcess) peakExcess = res;
-        }
-      });
-
-      const leakFound = flaggedCount >= 2;
-      document.getElementById('csvTitleDisplay').textContent = STATE.csvTitle;
-
-      const badge = document.getElementById('csvBadge');
-      const classEl = document.getElementById('repClassVal');
-      const wastedEl = document.getElementById('repWastedVal');
-      const imputedEl = document.getElementById('repImputedVal');
-      const confEl = document.getElementById('repConfVal');
-      const sumEl = document.getElementById('repSummaryText');
-
-      imputedEl.textContent = `${imputedHrs} / ${records.length} hrs`;
-
-      if (leakFound) {
-        badge.className = 'px-3.5 py-1.5 rounded-xl bg-rose-50 border border-rose-300 text-rose-800 text-xs font-extrabold uppercase tracking-wider flex items-center gap-2 pulse-alert';
-        badge.innerHTML = `<span class="w-2.5 h-2.5 rounded-full bg-rose-600"></span><span>${STATE.lang === 'ar' ? 'تم اكتشاف تسريب!' : 'LEAK DETECTED'}</span>`;
-
-        const leakType = peakExcess >= 30
-          ? (STATE.lang === 'ar' ? 'انفجار أنبوب رئيسي' : 'Main Pipe Burst')
-          : (peakExcess >= 11
-              ? (STATE.lang === 'ar' ? 'تسريب أنبوب أرضي' : 'Underground Pipe Leak')
-              : (STATE.lang === 'ar' ? 'تسريب مرحاض خفي' : 'Toilet Micro-Leak'));
-
-        classEl.textContent = leakType;
-        classEl.className = 'text-xs font-extrabold text-rose-700 mt-1 block';
-        wastedEl.textContent = wastedLiters.toFixed(1) + ' L';
-        wastedEl.className = 'text-base font-extrabold font-mono text-rose-700 mt-1 block';
-        confEl.textContent = Math.min(99.1, 92.0 + flaggedCount * 0.22).toFixed(1) + '%';
-
-        sumEl.textContent = STATE.lang === 'ar'
-          ? `التشخيص الذكي: تم رصد انحراف مستمر عبر ${flaggedCount} ساعة متتالية بإجمالي هدر ${wastedLiters.toFixed(1)} لتر، مع تعويض ${imputedHrs} قراءة مفقودة بنجاح.`
-          : `AI Diagnosis: Persistent positive drift confirmed across ${flaggedCount} intervals with ${wastedLiters.toFixed(1)} L excess water loss. Successfully reconstructed ${imputedHrs} missing readings.`;
-      } else {
-        badge.className = 'px-3.5 py-1.5 rounded-xl bg-emerald-50 border border-emerald-300 text-emerald-800 text-xs font-extrabold uppercase tracking-wider flex items-center gap-2';
-        badge.innerHTML = `<span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span><span>${STATE.lang === 'ar' ? 'طبيعي — لا يوجد تسريب' : 'NORMAL — NO LEAK'}</span>`;
-
-        classEl.textContent = STATE.lang === 'ar' ? 'استهلاك طبيعي' : 'Normal Usage';
-        classEl.className = 'text-xs font-extrabold text-emerald-700 mt-1 block';
-        wastedEl.textContent = '0.0 L';
-        wastedEl.className = 'text-base font-extrabold font-mono text-emerald-700 mt-1 block';
-        confEl.textContent = '98.4%';
-
-        sumEl.textContent = STATE.lang === 'ar'
-          ? `التشخيص الذكي: الاستهلاك يتطابق مع النمط اليومي الطبيعي للمنزل دون أي تسريب مستمر. تم تعويض ${imputedHrs} قراءة مفقودة.`
-          : `AI Diagnosis: Diurnal consumption matches expected residential activity. Morning and evening peaks reset cleanly with zero persistent drift.`;
-      }
-
-      STATE.processedCsvRecords = records;
-      drawTelemetryChart('canvasCsvFlow', records, 'csv');
-
-      if (notify) {
-        showToast(STATE.lang === 'ar' ? 'اكتمل تحليل الملف بنجاح' : 'CSV Telemetry analyzed successfully');
-      }
-    }
-
-    // =========================================================================
-    // CUSTOM HIGH-DPI HTML5 CANVAS CHART RENDERERS (ZERO EXTERNAL DEPENDENCIES)
-    // =========================================================================
-    function setupHiDpiCanvas(canvasId) {
-      const canvas = document.getElementById(canvasId);
-      if (!canvas) return null;
-      const rect = canvas.parentElement.getBoundingClientRect();
-      const dpr = window.devicePixelRatio || 1;
-      const width = Math.max(300, rect.width);
-      const height = Math.max(180, rect.height);
-      canvas.width = width * dpr;
-      canvas.height = height * dpr;
-      const ctx = canvas.getContext('2d');
-      ctx.scale(dpr, dpr);
-      return { canvas, ctx, width, height };
-    }
-
-    function drawTelemetryChart(canvasId, records, metaKey) {
-      const setup = setupHiDpiCanvas(canvasId);
-      if (!setup || !records || records.length === 0) return;
-      const { canvas, ctx, width, height } = setup;
-
-      const pad = { top: 18, right: 18, bottom: 32, left: 46 };
-      const plotW = width - pad.left - pad.right;
-      const plotH = height - pad.top - pad.bottom;
-
-      ctx.clearRect(0, 0, width, height);
-
-      const maxVal = Math.max(35, ...records.map(r => Math.max(r.actual || 0, r.expected || 0))) * 1.12;
-      const n = records.length;
-      const getX = (i) => pad.left + (n > 1 ? (i / (n - 1)) * plotW : plotW / 2);
-      const getY = (v) => pad.top + plotH - (v / maxVal) * plotH;
-
-      // 1. Horizontal Gridlines & Y-Axis Labels
-      ctx.strokeStyle = '#e2e8f0';
-      ctx.lineWidth = 1;
-      ctx.fillStyle = '#64748b';
-      ctx.font = '600 10px Inter, sans-serif';
-      ctx.textAlign = 'right';
-      ctx.textBaseline = 'middle';
-
-      const gridSteps = 5;
-      for (let s = 0; s <= gridSteps; s++) {
-        const val = (maxVal / gridSteps) * s;
-        const y = getY(val);
-        ctx.beginPath();
-        ctx.moveTo(pad.left, y);
-        ctx.lineTo(pad.left + plotW, y);
-        ctx.stroke();
-        ctx.fillText(Math.round(val) + 'L', pad.left - 8, y);
-      }
-
-      // 2. Red Shaded Anomaly Zones for Flagged Leak Intervals
-      const stepW = n > 1 ? plotW / (n - 1) : plotW;
-      records.forEach((r, i) => {
-        if (r.flagged) {
-          const x = getX(i) - stepW / 2;
-          ctx.fillStyle = 'rgba(239, 68, 68, 0.14)';
-          ctx.fillRect(Math.max(pad.left, x), pad.top, Math.min(stepW, pad.left + plotW - x), plotH);
-        }
-      });
-
-      // 3. X-Axis Hour Labels
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'top';
-      ctx.fillStyle = '#64748b';
-      const labelStep = Math.max(1, Math.ceil(n / 12));
-      for (let i = 0; i < n; i += labelStep) {
-        const x = getX(i);
-        ctx.fillText(records[i].label, x, pad.top + plotH + 8);
-      }
-
-      // 4. Adaptive Expected Baseline (Emerald Dashed Line)
-      ctx.save();
-      ctx.strokeStyle = '#10b981';
-      ctx.lineWidth = 2;
-      ctx.setLineDash([6, 4]);
-      ctx.beginPath();
-      records.forEach((r, i) => {
-        const x = getX(i);
-        const y = getY(r.expected);
-        if (i === 0) ctx.moveTo(x, y);
-        else ctx.lineTo(x, y);
-      });
-      ctx.stroke();
-      ctx.restore();
-
-      // 5. Actual Flow Area Fill + Electric Blue Line
-      ctx.save();
-      const grad = ctx.createLinearGradient(0, pad.top, 0, pad.top + plotH);
-      grad.addColorStop(0, 'rgba(59, 130, 246, 0.22)');
-      grad.addColorStop(1, 'rgba(59, 130, 246, 0.01)');
-
-      ctx.beginPath();
-      records.forEach((r, i) => {
-        const x = getX(i);
-        const y = getY(r.actual);
-        if (i === 0) ctx.moveTo(x, y);
-        else ctx.lineTo(x, y);
-      });
-      ctx.lineTo(getX(n - 1), pad.top + plotH);
-      ctx.lineTo(getX(0), pad.top + plotH);
-      ctx.closePath();
-      ctx.fillStyle = grad;
-      ctx.fill();
-
-      ctx.strokeStyle = '#3b82f6';
-      ctx.lineWidth = 2.5;
-      ctx.beginPath();
-      records.forEach((r, i) => {
-        const x = getX(i);
-        const y = getY(r.actual);
-        if (i === 0) ctx.moveTo(x, y);
-        else ctx.lineTo(x, y);
-      });
-      ctx.stroke();
-      ctx.restore();
-
-      // 6. Highlight Imputed Points (Hollow Amber) & Flagged Leak Points (Crimson)
-      const points = [];
-      records.forEach((r, i) => {
-        const x = getX(i);
-        const y = getY(r.actual);
-        points.push({ x, y, rec: r });
-
-        if (r.flagged) {
-          ctx.fillStyle = '#ef4444';
-          ctx.beginPath();
-          ctx.arc(x, y, 4.5, 0, Math.PI * 2);
-          ctx.fill();
-        } else if (r.imputed) {
-          ctx.fillStyle = '#ffffff';
-          ctx.strokeStyle = '#f59e0b';
-          ctx.lineWidth = 2.2;
-          ctx.beginPath();
-          ctx.arc(x, y, 4.5, 0, Math.PI * 2);
-          ctx.fill();
-          ctx.stroke();
-        }
-      });
-
-      STATE.chartMeta[canvasId] = { points, type: 'flow' };
-      attachCanvasHover(canvas, canvasId);
-    }
-
-    function drawCusumChart(canvasId, records, threshold, algo) {
-      const setup = setupHiDpiCanvas(canvasId);
-      if (!setup || !records || records.length === 0) return;
-      const { canvas, ctx, width, height } = setup;
-
-      const pad = { top: 18, right: 18, bottom: 32, left: 46 };
-      const plotW = width - pad.left - pad.right;
-      const plotH = height - pad.top - pad.bottom;
-
-      ctx.clearRect(0, 0, width, height);
-
-      const maxVal = Math.max(threshold * 1.4, ...records.map(r => r.cusum || 0)) * 1.1;
-      const n = records.length;
-      const barSlot = plotW / n;
-      const barW = Math.max(3, barSlot * 0.68);
-      const getX = (i) => pad.left + i * barSlot + barSlot / 2;
-      const getY = (v) => pad.top + plotH - (v / maxVal) * plotH;
-
-      // Gridlines
-      ctx.strokeStyle = '#e2e8f0';
-      ctx.lineWidth = 1;
-      ctx.fillStyle = '#64748b';
-      ctx.font = '600 10px Inter, sans-serif';
-      ctx.textAlign = 'right';
-      ctx.textBaseline = 'middle';
-
-      for (let s = 0; s <= 4; s++) {
-        const val = (maxVal / 4) * s;
-        const y = getY(val);
-        ctx.beginPath();
-        ctx.moveTo(pad.left, y);
-        ctx.lineTo(pad.left + plotW, y);
-        ctx.stroke();
-        ctx.fillText(Math.round(val) + 'L', pad.left - 8, y);
-      }
-
-      // X-Axis Labels
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'top';
-      const labelStep = Math.max(1, Math.ceil(n / 12));
-      for (let i = 0; i < n; i += labelStep) {
-        ctx.fillText(records[i].label, getX(i), pad.top + plotH + 8);
-      }
-
-      // Bars
-      const points = [];
-      records.forEach((r, i) => {
-        const cx = getX(i);
-        const topY = getY(r.cusum);
-        const barH = Math.max(1, pad.top + plotH - topY);
-        ctx.fillStyle = r.flagged ? '#ef4444' : '#3b82f6';
-        ctx.beginPath();
-        ctx.roundRect(cx - barW / 2, topY, barW, barH, [3, 3, 0, 0]);
-        ctx.fill();
-        points.push({ x: cx, y: topY, rec: r, threshold, algo });
-      });
-
-      // Critical Threshold Dashed Crimson Line
-      const threshY = getY(threshold);
-      ctx.save();
-      ctx.strokeStyle = '#ef4444';
-      ctx.lineWidth = 2;
-      ctx.setLineDash([6, 4]);
-      ctx.beginPath();
-      ctx.moveTo(pad.left, threshY);
-      ctx.lineTo(pad.left + plotW, threshY);
-      ctx.stroke();
-      ctx.restore();
-
-      STATE.chartMeta[canvasId] = { points, type: 'cusum' };
-      attachCanvasHover(canvas, canvasId);
-    }
-
-    function attachCanvasHover(canvas, canvasId) {
-      if (canvas.dataset.bound === '1') return;
-      canvas.dataset.bound = '1';
-
-      const tooltip = document.getElementById('chartTooltip');
-
-      canvas.addEventListener('mousemove', (e) => {
-        const meta = STATE.chartMeta[canvasId];
-        if (!meta || !meta.points.length) return;
-        const rect = canvas.getBoundingClientRect();
-        const mouseX = e.clientX - rect.left;
-
-        let nearest = meta.points[0];
-        let minDist = Math.abs(mouseX - nearest.x);
-        for (let i = 1; i < meta.points.length; i++) {
-          const d = Math.abs(mouseX - meta.points[i].x);
-          if (d < minDist) {
-            minDist = d;
-            nearest = meta.points[i];
-          }
-        }
-
-        if (minDist > 30) {
-          tooltip.classList.add('hidden');
-          return;
-        }
-
-        const r = nearest.rec;
-        if (meta.type === 'flow') {
-          tooltip.innerHTML = `
-            <div class="font-bold text-blue-300 mb-1">${r.label}</div>
-            <div>Actual Flow: <span class="font-mono font-bold text-white">${r.actual} L/h</span> ${r.imputed ? '<span class="text-amber-400">(Imputed)</span>' : ''}</div>
-            <div>Expected Baseline: <span class="font-mono font-bold text-emerald-400">${r.expected} L/h</span></div>
-            <div>Status: <span class="font-bold ${r.flagged ? 'text-rose-400' : 'text-emerald-400'}">${r.flagged ? 'LEAK FLAGGED' : 'Normal'}</span></div>
-          `;
-        } else {
-          tooltip.innerHTML = `
-            <div class="font-bold text-blue-300 mb-1">${r.label}</div>
-            <div>Score: <span class="font-mono font-bold text-white">${r.cusum} L</span></div>
-            <div>Threshold (λ): <span class="font-mono font-bold text-rose-400">${nearest.threshold} L</span></div>
-            <div>Alert: <span class="font-bold ${r.flagged ? 'text-rose-400' : 'text-emerald-400'}">${r.flagged ? 'BREACHED' : 'Safe'}</span></div>
-          `;
-        }
-
-        tooltip.classList.remove('hidden');
-        tooltip.style.left = Math.min(window.innerWidth - 210, e.clientX + 14) + 'px';
-        tooltip.style.top = Math.max(12, e.clientY - 45) + 'px';
-      });
-
-      canvas.addEventListener('mouseleave', () => {
-        tooltip.classList.add('hidden');
-      });
-    }
-
-    // Window Resize Listener for Responsive High-DPI Canvas Redraw
-    window.addEventListener('resize', () => {
-      if (STATE.tab === 'sim') {
-        renderAllSimCharts();
-      } else if (STATE.processedCsvRecords) {
-        drawTelemetryChart('canvasCsvFlow', STATE.processedCsvRecords, 'csv');
-      }
+  });
+  return records;
+}
+// Scores a simulated run against the known leak window (hour 26 onwards)
+function evaluate(records, scenario) {
+  const leaking = RATES[scenario] > 0;
+  let tp = 0, fp = 0, fn = 0, tn = 0, first = null, excess = 0;
+  records.forEach(r => {
+    const truth = leaking && r.index >= LEAK_START;
+    if (r.flagged) {
+      truth ? tp++ : fp++;
+      excess += Math.max(0, r.actual - r.expected);
+      if (truth && first === null) first = r.index;
+    } else truth ? fn++ : tn++;
+  });
+  return { tp, fp, fn, tn, excess, delay: first === null ? null : first - LEAK_START + 1,
+    f1: leaking ? 2 * tp / (2 * tp + fp + fn) : null, fpr: fp / (fp + tn) };
+}
+function buildPreset(preset) {
+  const list = [];
+  for (let i = 0; i < 48; i++) {
+    const hour = i % 24;
+    let flow = Math.max(0.2, expectedDiurnal(hour) + Math.sin(i * 1.4) * 0.85 + ((i === 7 || i === 31) ? 7.5 : 0));
+    if (preset === 'toilet') { if (i >= 18) flow += 6.5; if (i % 7 === 3) flow = null; }
+    else if (preset === 'underground' && i >= 14) flow += 14.0;
+    list.push(record(i, `${i < 24 ? 'Day1' : 'Day2'} ${pad2(hour)}:00`, hour, flow));
+  }
+  return list;
+}
+function parseCsv(text) {
+  const lines = text.split(/\r?\n/).map(l => l.trim()).filter(Boolean), out = [];
+  for (let i = 0; i < lines.length; i++) {
+    const parts = lines[i].split(',').map(p => p.trim());
+    const token = parts[parts.length - 1], num = parseFloat(token), low = token.toLowerCase();
+    if (i === 0 && isNaN(num) && token !== '' && low !== 'nan' && low !== 'null') continue;
+    const idx = out.length, label = parts.length >= 2 ? parts[0] : `Hour ${idx}`;
+    let hour = idx % 24;
+    const m = label.match(/(\d{1,2}):\d{2}/);
+    if (m && +m[1] <= 23) hour = +m[1];
+    out.push(record(idx, label, hour, isNaN(num) ? null : num));
+  }
+  return out;
+}
+function analyzeCsv(source) {
+  const records = source.map(r => ({ ...r }));
+  const imputed = imputeSeries(records);
+  let cusum = 0, flagged = 0, wasted = 0, peak = 0;
+  records.forEach(r => {
+    const res = r.actual - r.expected;
+    cusum = res > 2.0 ? Math.min(140, cusum + (res - 1.6)) : Math.max(0, cusum - 5.0);
+    r.cusum = Number(cusum.toFixed(2));
+    r.flagged = cusum >= LAMBDA;
+    if (r.flagged) { flagged++; wasted += Math.max(0, res); peak = Math.max(peak, res); }
+  });
+  const leak = flagged >= 2;
+  const type = !leak ? 'normal' : peak >= 30 ? 'burst' : peak >= 11 ? 'seepage' : 'micro';
+  return { records, imputed, flagged, wasted, leak, type };
+}
+</script>
+
+<script>
+const T = {
+en:{subtitle:'Software-only detection of hidden water leaks from hourly meter readings',tabSim:'Simulation lab',tabCsv:'Analyze a meter file',tabBench:'Performance',tabMethod:'How it works',
+ctrl:'Simulation controls',scenario:'Leak scenario',algorithm:'Detection algorithm',gap:'Missing readings',regen:'Generate new noise',play:'Replay hour by hour',stop:'Stop replay',
+normal:'Normal household use',micro:'Hidden toilet leak',seepage:'Underground pipe seepage',burst:'Sudden pipe burst',
+aqua:'AquaSentinel (gap filling + baseline + CUSUM)',static:'Fixed threshold (above 25 L/h)',
+noteAqua:'Adds up excess flow that persists across hours, and drains quickly once use returns to normal.',noteStatic:'Alarms only when one hour exceeds 25 L/h. Missing readings count as zero.',
+flowTitle:'Flow over 48 hours (litres per hour)',cusumAqua:'Accumulated excess (CUSUM), alarm at 12 L',cusumStatic:'Hourly flow against the 25 L/h limit',
+actual:'Measured flow',base:'Expected baseline',filled:'Filled-in reading',flag:'Flagged as leak',truth:'True leak starts',
+vOk:'No leak detected',vLeak:'Leak detected',vMiss:'Leak missed',vFalse:'False alarm',vWait:'Monitoring',
+sOk:'Flow stays within the expected daily pattern.',sLeak:'The alarm was raised after the leak began.',sMiss:'A leak is present but the alarm never fired.',sFalse:'The alarm fired although there is no leak.',sEarly:n=>`It also raised ${n} false-alarm hour(s) before the leak.`,
+delay:'Detection delay',hours:'h',f1:'F1 score (this run)',fpr:'False-alarm rate',fprSub:'of leak-free hours',lost:'Water lost to leak',lostSub:v=>`${v} L per year if not fixed`,est:'Flagged excess',estSub:'estimated by the detector',
+csvTitle:'Analyze a meter file',csvHint:'Two columns: timestamp and flow rate in litres per hour, one row per hour. Blank or NaN values are filled in.',drop:'Drop a CSV file here or choose one',samples:'Sample data',pNormal:'Normal household',pToilet:'Toilet leak with gaps',pUnder:'Underground pipe leak',download:'Download sample CSV',export:'Download results as CSV',badCsv:'This file has fewer than 4 readable rows. Use the columns timestamp,flow_rate.',csvChart:'Meter readings',
+tNormal:'Normal use',tMicro:'Toilet micro-leak',tSeepage:'Underground pipe leak',tBurst:'Main pipe burst',wasted:'Excess water',filledN:'Filled-in readings',flaggedN:'Flagged hours',rows:'readings',
+benchTitle:'Measured performance over 500 simulated runs per scenario',benchNote:g=>`Computed in your browser just now, with ${g}% missing readings. Change the percentage in the simulation lab.`,
+cScen:'Scenario',cAlgo:'Algorithm',cDet:'Leaks detected',cDelay:'Mean delay',cF1:'Mean F1',cFpr:'False-alarm hours',cRuns:'Runs with a false alarm',short:'Fixed threshold',
+benchLimit:'Limitation: this is synthetic data generated around the same daily profile the detector expects. It does not show how well the method performs on real homes.',
+footer:'AquaSentinel, a research prototype. Results shown are from simulated or uploaded data.',
+m:[['1. Fill the gaps','A missing reading becomes the average of the nearest readings before and after it.','x[t] = (previous + next) / 2'],['2. Compare with the baseline','Each hour has a fixed expected flow, from 1 L/h at night to 20 L/h in the evening.','r[t] = x[t] − expected[hour]'],['3. Accumulate the excess','Small, persistent excess builds up. A single spike drains away.','if r > 2:  S = S + (r − 1.6)\nelse:      S = max(0, S − 5)'],['4. Raise the alarm','An hour is flagged when the score reaches the threshold. A file needs at least 2 flagged hours to be reported as a leak.','leak if S ≥ 12']]},
+ar:{subtitle:'اكتشاف برمجي لتسريبات المياه الخفية من قراءات العداد كل ساعة',tabSim:'مختبر المحاكاة',tabCsv:'تحليل ملف العداد',tabBench:'قياس الأداء',tabMethod:'طريقة العمل',
+ctrl:'التحكم في المحاكاة',scenario:'سيناريو التسريب',algorithm:'خوارزمية الاكتشاف',gap:'القراءات المفقودة',regen:'توليد ضوضاء جديدة',play:'إعادة العرض ساعة بساعة',stop:'إيقاف العرض',
+normal:'استهلاك منزلي طبيعي',micro:'تسريب مرحاض خفي',seepage:'تسرب أنبوب تحت الأرض',burst:'انفجار مفاجئ في الماسورة',
+aqua:'AquaSentinel (تعويض + خط أساس + CUSUM)',static:'حد ثابت (أعلى من 25 لتر/ساعة)',
+noteAqua:'يجمع الزيادة المستمرة عبر الساعات، ويتناقص بسرعة عند عودة الاستهلاك لطبيعته.',noteStatic:'ينذر فقط إذا تجاوزت ساعة واحدة 25 لتر، ويعتبر القراءة المفقودة صفراً.',
+flowTitle:'التدفق خلال 48 ساعة (لتر لكل ساعة)',cusumAqua:'الزيادة المتراكمة (CUSUM)، الإنذار عند 12 لتر',cusumStatic:'التدفق كل ساعة مقارنة بحد 25 لتر',
+actual:'التدفق المقاس',base:'خط الأساس المتوقع',filled:'قراءة مُعوَّضة',flag:'مصنفة تسريباً',truth:'بداية التسريب الفعلي',
+vOk:'لا يوجد تسريب',vLeak:'تم اكتشاف تسريب',vMiss:'تسريب لم يُكتشف',vFalse:'إنذار كاذب',vWait:'جارٍ المراقبة',
+sOk:'التدفق داخل النمط اليومي المتوقع.',sLeak:'انطلق الإنذار بعد بدء التسريب.',sMiss:'يوجد تسريب لكن الإنذار لم ينطلق.',sFalse:'انطلق الإنذار رغم عدم وجود تسريب.',sEarly:n=>`كما أطلق ${n} ساعة إنذار كاذب قبل التسريب.`,
+delay:'تأخر الاكتشاف',hours:'ساعة',f1:'مقياس F1 (هذه المحاولة)',fpr:'معدل الإنذار الكاذب',fprSub:'من الساعات الخالية من التسريب',lost:'المياه المفقودة بالتسريب',lostSub:v=>`${v} لتر سنوياً إذا لم يُصلح`,est:'الزيادة المرصودة',estSub:'تقدير الخوارزمية',
+csvTitle:'تحليل ملف العداد',csvHint:'عمودان: الوقت ومعدل التدفق باللتر لكل ساعة، صف لكل ساعة. القيم الفارغة أو NaN تُعوَّض.',drop:'اسحب ملف CSV هنا أو اختره',samples:'بيانات تجريبية',pNormal:'منزل طبيعي',pToilet:'تسريب مرحاض مع فجوات',pUnder:'تسريب أنبوب أرضي',download:'تحميل ملف CSV تجريبي',export:'تحميل النتائج CSV',badCsv:'الملف به أقل من 4 صفوف مقروءة. استخدم العمودين timestamp,flow_rate.',csvChart:'قراءات العداد',
+tNormal:'استهلاك طبيعي',tMicro:'تسريب مرحاض دقيق',tSeepage:'تسريب أنبوب أرضي',tBurst:'انفجار أنبوب رئيسي',wasted:'المياه الزائدة',filledN:'قراءات مُعوَّضة',flaggedN:'ساعات مصنفة',rows:'قراءة',
+benchTitle:'الأداء المقاس على 500 محاكاة لكل سيناريو',benchNote:g=>`محسوب الآن داخل المتصفح بنسبة قراءات مفقودة ${g}%. غيّر النسبة من مختبر المحاكاة.`,
+cScen:'السيناريو',cAlgo:'الخوارزمية',cDet:'نسبة اكتشاف التسريب',cDelay:'متوسط التأخر',cF1:'متوسط F1',cFpr:'ساعات الإنذار الكاذب',cRuns:'محاولات بها إنذار كاذب',short:'حد ثابت',
+benchLimit:'حدود الاختبار: البيانات مصطنعة ومبنية على نفس النمط اليومي الذي تتوقعه الخوارزمية، فلا تثبت أداءها في منازل حقيقية.',
+footer:'AquaSentinel نموذج بحثي. النتائج المعروضة من بيانات محاكاة أو مرفوعة.',
+m:[['1. تعويض الفجوات','القراءة المفقودة تساوي متوسط أقرب قراءة قبلها وبعدها.','x[t] = (previous + next) / 2'],['2. المقارنة بخط الأساس','لكل ساعة تدفق متوقع ثابت، من 1 لتر ليلاً إلى 20 لتر مساءً.','r[t] = x[t] − expected[hour]'],['3. تجميع الزيادة','الزيادة الصغيرة المستمرة تتراكم، والذروة المنفردة تتلاشى.','if r > 2:  S = S + (r − 1.6)\nelse:      S = max(0, S − 5)'],['4. إطلاق الإنذار','تُصنف الساعة تسريباً عند وصول المؤشر للحد. ولا يُعلن تسريب في الملف إلا بساعتين على الأقل.','leak if S ≥ 12']]}
+};
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
+const S = { lang:'en', tab:'sim', scen:'micro', seed:1, shown:48, timer:null, preset:'toilet', file:null, source:null };
+try { if (localStorage.getItem('aq-lang') === 'ar') S.lang = 'ar'; } catch (e) {}
+const t = k => T[S.lang][k];
+const algo = () => $('algo').value, gap = () => +$('gap').value;
+const stat = (label, value, sub = '') => `<div><span>${label}</span><b>${value}</b><em>${sub}</em></div>`;
+const ltr = s => `<bdi dir="ltr">${s}</bdi>`;
+
+// ----- Charts (SVG) -----
+function chart(el, records, { kind, shown = records.length, limit, truthAt }) {
+  const W = Math.max(300, el.clientWidth), H = kind === 'flow' ? 270 : 170, L = 40, R = 8, Tp = 14, B = 24;
+  const n = records.length, w = W - L - R, h = H - Tp - B, step = w / n;
+  const val = r => kind === 'flow' ? r.actual : r.cusum;
+  let max = kind === 'flow' ? 35 : limit * 1.4;
+  records.forEach(r => max = Math.max(max, val(r), kind === 'flow' ? r.expected : 0));
+  max *= 1.1;
+  const x = i => L + step * (i + .5), y = v => Tp + h - Math.max(0, v) / max * h;
+  const vis = records.slice(0, shown);
+  let s = `<svg viewBox="0 0 ${W} ${H}" height="${H}" role="img">`;
+  for (let g = 0; g <= 4; g++) { const v = max * g / 4; s += `<line x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}" stroke="#e3ebed"/><text x="${L-6}" y="${y(v)+4}" text-anchor="end">${Math.round(v)}</text>`; }
+  const every = Math.max(1, Math.ceil(n / Math.max(2, Math.floor(w / 80))));
+  for (let i = 0; i < n; i += every) s += `<text x="${x(i)}" y="${H-7}" text-anchor="middle">${esc(records[i].label.slice(-10))}</text>`;
+  if (kind === 'flow') {
+    vis.forEach((r, i) => { if (r.flagged) s += `<rect x="${L+step*i}" y="${Tp}" width="${step+.3}" height="${h}" class="zone" style="--i:${i}" fill="#bd3128" fill-opacity=".11"/>`; });
+    const line = (list, f) => list.map((r, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)} ${y(f(r)).toFixed(1)}`).join('');
+    s += `<path d="${line(records, r => r.expected)}" fill="none" stroke="#3f7d63" stroke-width="1.8" stroke-dasharray="5 4"/>`;
+    if (vis.length) s += `<path class="line" pathLength="1" d="${line(vis, val)}" fill="none" stroke="#0a74a6" stroke-width="2.2" stroke-linejoin="round"/>`;
+    vis.forEach((r, i) => {
+      if (r.imputed) s += `<circle class="dot" style="--i:${i}" cx="${x(i)}" cy="${y(r.actual)}" r="4" fill="#fff" stroke="#a96a0b" stroke-width="2"/>`;
+      else if (r.flagged) s += `<circle class="dot" style="--i:${i}" cx="${x(i)}" cy="${y(r.actual)}" r="3" fill="#bd3128"/>`;
     });
+  } else {
+    vis.forEach((r, i) => s += `<rect class="bar" style="--i:${i}" x="${x(i)-step*.34}" y="${y(r.cusum)}" width="${step*.68}" height="${Tp+h-y(r.cusum)}" fill="${r.flagged ? '#bd3128' : '#0a74a6'}"/>`);
+    s += `<line x1="${L}" x2="${W-R}" y1="${y(limit)}" y2="${y(limit)}" stroke="#bd3128" stroke-width="1.5" stroke-dasharray="5 4"/>`;
+  }
+  if (truthAt !== undefined) s += `<line x1="${L+step*truthAt}" x2="${L+step*truthAt}" y1="${Tp}" y2="${Tp+h}" stroke="#0f2630" stroke-width="1.5"/>`;
+  s += `<line class="cross" y1="${Tp}" y2="${Tp+h}" stroke="#0f2630" opacity="0"/></svg>`;
+  el.innerHTML = s;
+  const svg = el.firstChild, cross = svg.querySelector('.cross');
+  svg.onpointermove = svg.onpointerdown = e => {
+    const box = svg.getBoundingClientRect(), i = Math.floor(((e.clientX - box.left) * W / box.width - L) / step);
+    if (i < 0 || i >= shown) return hide();
+    const r = records[i];
+    cross.setAttribute('x1', x(i)); cross.setAttribute('x2', x(i)); cross.setAttribute('opacity', '.35');
+    const tip = $('tip');
+    tip.dir = document.documentElement.dir;
+    tip.innerHTML = `<b>${ltr(esc(r.label))}</b><br>${t('actual')}: ${r.actual} L/h${r.imputed ? ` (${t('filled')})` : ''}<br>${t('base')}: ${r.expected} L/h<br>CUSUM: ${r.cusum} L${r.flagged ? `<br><b>${t('flag')}</b>` : ''}`;
+    tip.hidden = false;
+    tip.style.left = Math.max(8, Math.min(innerWidth - 240, e.clientX + 14)) + 'px';
+    tip.style.top = Math.max(8, e.clientY - 80) + 'px';
+  };
+  const hide = () => { $('tip').hidden = true; cross.setAttribute('opacity', '0'); };
+  svg.onpointerleave = hide;
+}
+function legend(el, truth) {
+  const item = (c, k) => `<span><i style="--k:${c}"></i>${t(k)}</span>`;
+  el.innerHTML = item('#0a74a6','actual') + item('#3f7d63','base') + item('#a96a0b','filled') + item('#bd3128','flag') + (truth ? item('#0f2630','truth') : '');
+}
 
-    // Boot Application on DOMContentLoaded
-    document.addEventListener('DOMContentLoaded', () => {
-      const dropZone = document.getElementById('dropZone');
-      if (dropZone) {
-        dropZone.addEventListener('dragover', (e) => {
-          e.preventDefault();
-          dropZone.classList.add('border-blue-500', 'bg-blue-50');
-        });
-        dropZone.addEventListener('dragleave', (e) => {
-          e.preventDefault();
-          dropZone.classList.remove('border-blue-500', 'bg-blue-50');
-        });
-        dropZone.addEventListener('drop', (e) => {
-          e.preventDefault();
-          dropZone.classList.remove('border-blue-500', 'bg-blue-50');
-          const file = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
-          if (file) readCsvFile(file);
-        });
-      }
+let enterTimer;
+function enter() {
+  const el = $(S.tab); clearTimeout(enterTimer);
+  el.classList.remove('enter'); void el.offsetWidth; el.classList.add('enter');
+  enterTimer = setTimeout(() => el.classList.remove('enter'), 2000);
+}
 
-      runSimulation(false);
-      STATE.csvRecords = buildCsvPresetRecords('normal');
-    });
-  </script>
+// ----- Simulation -----
+function renderSim() {
+  const rec = simulate(S.scen, algo(), gap(), S.seed), leaking = RATES[S.scen] > 0;
+  const shown = S.shown, done = shown === 48;
+  const m = evaluate(rec, S.scen), now = rec.slice(0, shown);
+  const caught = now.some(r => r.flagged && leaking && r.index >= LEAK_START);
+  const early = now.filter(r => r.flagged && !(leaking && r.index >= LEAK_START)).length;
+  let key = 'Ok', cls = '';
+  if (caught) { key = 'Leak'; cls = 'leak'; }
+  else if (leaking && done) { key = 'Miss'; cls = 'warn'; }
+  else if (early) { key = 'False'; cls = 'warn'; }
+  else if (!done) key = 'Wait';
+  const sub = key === 'Wait' ? ltr(rec[Math.max(0, shown-1)].label) : t('s'+key) + (key !== 'False' && early && leaking ? ' ' + t('sEarly')(early) : '');
+  $('simVerdict').className = 'verdict ' + cls;
+  $('simVerdict').innerHTML = `<strong>${t('v'+key)}</strong><p>${sub}</p>` + (done ? `<div class="stats">${
+    stat(t('delay'), m.delay === null ? '—' : `${m.delay} ${t('hours')}`)}${
+    stat(t('f1'), m.f1 === null ? '—' : ltr((m.f1*100).toFixed(1)+'%'))}${
+    stat(t('fpr'), ltr((m.fpr*100).toFixed(1)+'%'), t('fprSub'))}${
+    stat(t('lost'), ltr((RATES[S.scen]*(48-LEAK_START)).toFixed(1)+' L'), t('lostSub')(Math.round(RATES[S.scen]*8760).toLocaleString('en')))}${
+    stat(t('est'), ltr(m.excess.toFixed(1)+' L'), t('estSub'))}</div>` : '');
+  const truthAt = leaking ? LEAK_START : undefined;
+  chart($('simFlow'), rec, { kind:'flow', shown, truthAt });
+  chart($('simCusum'), rec, { kind:'cusum', shown, truthAt, limit: algo() === 'static' ? STATIC_LIMIT : LAMBDA });
+  legend($('legend1'), leaking);
+  $('cusumTitle').textContent = t(algo() === 'static' ? 'cusumStatic' : 'cusumAqua');
+  $('algoNote').textContent = t(algo() === 'static' ? 'noteStatic' : 'noteAqua');
+  $('gapVal').textContent = gap() + '%';
+  $('play').textContent = t(S.timer ? 'stop' : 'play');
+  document.querySelectorAll('[data-scen]').forEach(b => b.setAttribute('aria-pressed', b.dataset.scen === S.scen));
+}
+function stopPlay() { clearInterval(S.timer); S.timer = null; S.shown = 48; }
+function togglePlay() {
+  if (S.timer) { stopPlay(); return renderSim(); }
+  S.shown = 0; $('sim').classList.remove('enter');
+  S.timer = setInterval(() => { if (++S.shown >= 48) stopPlay(); renderSim(); }, 180);
+  renderSim();
+}
+
+// ----- CSV -----
+const PRESETS = { normal:'pNormal', toilet:'pToilet', underground:'pUnder' };
+function renderCsv() {
+  const src = S.source || buildPreset(S.preset), a = analyzeCsv(src);
+  const name = S.file || t(PRESETS[S.preset]);
+  const type = t({ normal:'tNormal', micro:'tMicro', seepage:'tSeepage', burst:'tBurst' }[a.type]);
+  $('csvVerdict').className = 'verdict ' + (a.leak ? 'leak' : '');
+  $('csvVerdict').innerHTML = `<strong>${t(a.leak ? 'vLeak' : 'vOk')}</strong><p><bdi>${esc(name)}</bdi> (${a.records.length} ${t('rows')}): ${type}</p><div class="stats">${
+    stat(t('wasted'), ltr((a.leak ? a.wasted : 0).toFixed(1)+' L'))}${stat(t('flaggedN'), a.flagged)}${stat(t('filledN'), a.imputed)}</div>`;
+  chart($('csvFlow'), a.records, { kind:'flow' });
+  legend($('legend2'));
+  document.querySelectorAll('[data-preset]').forEach(b => b.setAttribute('aria-pressed', !S.source && b.dataset.preset === S.preset));
+  return a;
+}
+function readFile(file) {
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    const rec = parseCsv(reader.result || '');
+    if (rec.length < 4) return $('msg').textContent = t('badCsv');
+    $('msg').textContent = ''; S.source = rec; S.file = file.name; renderCsv(); enter();
+  };
+  reader.readAsText(file);
+}
+function save(name, rows) {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([rows.join('\n')], { type:'text/csv' }));
+  a.download = name; document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+function sampleCsv() {
+  const rows = ['timestamp,flow_rate'];
+  for (let i = 0; i < 48; i++) {
+    const v = [10,25,36].includes(i) ? 'NaN' : Math.max(0.2, expectedDiurnal(i%24) + Math.sin(i*1.2)*0.7 + (i >= 18 ? 6.8 : 0)).toFixed(2);
+    rows.push(`2026-12-0${i < 24 ? 6 : 7} ${pad2(i%24)}:00,${v}`);
+  }
+  save('AquaSentinel_Sample_MicroLeak.csv', rows);
+}
+
+// ----- Benchmark -----
+function benchmark(gapPct, runs = 500) {
+  const out = [];
+  for (const scen of Object.keys(RATES)) for (const al of ['aquasentinel','static']) {
+    let det = 0, delay = 0, f1 = 0, fp = 0, neg = 0, bad = 0;
+    for (let seed = 1; seed <= runs; seed++) {
+      const m = evaluate(simulate(scen, al, gapPct, seed), scen);
+      if (m.delay !== null) { det++; delay += m.delay; }
+      f1 += m.f1 || 0; fp += m.fp; neg += m.fp + m.tn; if (m.fp) bad++;
+    }
+    const leak = RATES[scen] > 0;
+    out.push({ scen, al, det: leak ? det/runs : null, delay: leak && det ? delay/det : null, f1: leak ? f1/runs : null, fpr: fp/neg, bad: bad/runs });
+  }
+  return out;
+}
+function renderBench() {
+  const pct = v => v === null ? '—' : ltr((v*100).toFixed(1)+'%');
+  $('benchNote').textContent = t('benchNote')(gap());
+  $('benchTable').innerHTML = `<tr>${['cScen','cAlgo','cDet','cDelay','cF1','cFpr','cRuns'].map(k => `<th>${t(k)}</th>`).join('')}</tr>` +
+    benchmark(gap()).map(r => `<tr class="${r.al === 'static' ? '' : 'aqua'}"><td>${t(r.scen)}</td><td>${r.al === 'static' ? t('short') : 'AquaSentinel'}</td><td>${pct(r.det)}</td><td>${r.delay === null ? '—' : r.delay.toFixed(1)+' '+t('hours')}</td><td>${pct(r.f1)}</td><td>${pct(r.fpr)}</td><td>${pct(r.bad)}</td></tr>`).join('');
+}
+
+// ----- App -----
+function render() {
+  ({ sim: renderSim, csv: renderCsv, bench: renderBench, method: () => $('method').innerHTML =
+    t('m').map(([h, p, c]) => `<div class="panel"><h2>${h}</h2><p>${p}</p><code>${c}</code></div>`).join('') })[S.tab]();
+}
+function setLang() {
+  document.documentElement.lang = S.lang;
+  document.documentElement.dir = S.lang === 'ar' ? 'rtl' : 'ltr';
+  document.querySelectorAll('[data-t]').forEach(n => n.textContent = t(n.dataset.t));
+  $('lang').textContent = S.lang === 'ar' ? 'English' : 'العربية';
+  $('scens').innerHTML = Object.entries(RATES).map(([k, v]) => `<button class="opt" data-scen="${k}"><span>${t(k)}</span><small>+${v} L/h</small></button>`).join('');
+  $('presets').innerHTML = Object.entries(PRESETS).map(([k, v]) => `<button class="opt" data-preset="${k}"><span>${t(v)}</span></button>`).join('');
+  $('msg').textContent = '';
+}
+function showTab(tab) {
+  S.tab = tab; stopPlay(); $('tip').hidden = true;
+  document.querySelectorAll('[data-tab]').forEach(b => b.setAttribute('aria-selected', b.dataset.tab === tab));
+  ['sim','csv','bench','method'].forEach(id => $(id).hidden = id !== tab);
+  render(); enter();
+}
+document.querySelector('nav').onclick = e => e.target.dataset.tab && showTab(e.target.dataset.tab);
+$('lang').onclick = () => { S.lang = S.lang === 'ar' ? 'en' : 'ar'; try { localStorage.setItem('aq-lang', S.lang); } catch (e) {} setLang(); render(); };
+$('scens').onclick = e => { const b = e.target.closest('[data-scen]'); if (b) { stopPlay(); S.scen = b.dataset.scen; renderSim(); enter(); } };
+$('presets').onclick = e => { const b = e.target.closest('[data-preset]'); if (b) { S.preset = b.dataset.preset; S.source = S.file = null; $('msg').textContent = ''; renderCsv(); enter(); } };
+$('gap').oninput = () => { stopPlay(); $('sim').classList.remove('enter'); renderSim(); };
+$('algo').onchange = () => { stopPlay(); renderSim(); enter(); };
+$('regen').onclick = () => { stopPlay(); S.seed++; renderSim(); enter(); };
+$('play').onclick = togglePlay;
+$('file').onchange = e => { readFile(e.target.files[0]); e.target.value = ''; };
+$('drop').ondragover = e => { e.preventDefault(); $('drop').classList.add('over'); };
+$('drop').ondragleave = () => $('drop').classList.remove('over');
+$('drop').ondrop = e => { e.preventDefault(); $('drop').classList.remove('over'); readFile(e.dataTransfer.files[0]); };
+$('dl').onclick = sampleCsv;
+$('export').onclick = () => save('AquaSentinel_Results.csv', ['timestamp,flow_rate,expected,filled,cusum,flagged',
+  ...renderCsv().records.map(r => [r.label, r.actual, r.expected, +r.imputed, r.cusum, +r.flagged].join(','))]);
+let rt; addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => (S.tab === 'sim' || S.tab === 'csv') && render(), 120); });
+setLang(); showTab('sim');
+</script>
 </body>
 </html>
