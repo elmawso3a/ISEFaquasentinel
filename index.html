@@ -83,10 +83,13 @@ header .wrap{position:relative;z-index:1}
 .btn,.opt,nav button{transition:background-color .2s,border-color .2s,color .2s,transform .1s}
 .btn:active,.opt:active{transform:scale(.98)}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+#drop3d{position:absolute;top:4px;inset-inline-end:150px;width:130px;height:108px;z-index:1;pointer-events:none}
+@media(max-width:700px){#drop3d{display:none}}
 </style>
 </head>
 <body>
 <header>
+  <canvas id="drop3d" aria-hidden="true"></canvas>
   <div class="wave" aria-hidden="true"><svg viewBox="0 0 1200 46" preserveAspectRatio="none"><path fill="#2fa4d6" d="M0 24Q75 4 150 24T300 24T450 24T600 24T750 24T900 24T1050 24T1200 24V46H0Z"/></svg></div>
   <div class="wrap">
     <div class="top">
@@ -528,6 +531,40 @@ $('export').onclick = () => save('AquaSentinel_Results.csv', ['timestamp,flow_ra
   ...renderCsv().records.map(r => [r.label, r.actual, r.expected, +r.imputed, r.cusum, +r.flagged].join(','))]);
 let rt; addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => (S.tab === 'sim' || S.tab === 'csv') && render(), 120); });
 setLang(); showTab('sim');
+</script>
+<script>
+// 3D water drop: low-poly solid of revolution with an orbiting ring, no libraries
+(() => {
+  const c = document.getElementById('drop3d'), g = c.getContext('2d'), W = 130, H = 108, d = Math.min(2, devicePixelRatio || 1);
+  c.width = W * d; c.height = H * d; g.scale(d, d);
+  const N = 18, M = 14, still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const pt = (i, j) => { const u = Math.PI * i / M, v = 2 * Math.PI * j / N, r = 1.25 * Math.sin(u) * Math.pow(Math.sin(u / 2), 1.4); return [r * Math.cos(v), Math.cos(u), r * Math.sin(v)]; };
+  const faces = [];
+  for (let i = 0; i < M; i++) for (let j = 0; j < N; j++) faces.push([pt(i, j), pt(i, j + 1), pt(i + 1, j + 1), pt(i + 1, j)]);
+  function draw(t) {
+    const a = t / 2200, bob = Math.sin(t / 900) * 2.5, tilt = .28;
+    const turn = ([x, y, z]) => { const X = x * Math.cos(a) + z * Math.sin(a), Z = z * Math.cos(a) - x * Math.sin(a); return [X, y * Math.cos(tilt) - Z * Math.sin(tilt), y * Math.sin(tilt) + Z * Math.cos(tilt)]; };
+    const to2d = ([x, y, z]) => { const k = 40 * 4 / (4 - z); return [W / 2 + x * k, H / 2 - y * k + bob]; };
+    const path = pts => { g.beginPath(); pts.forEach((p, i) => g[i ? 'lineTo' : 'moveTo'](...to2d(p))); };
+    const leak = document.querySelector('main section:not([hidden]) .verdict.leak');
+    const ring = Array.from({ length: 49 }, (_, i) => { const v = i / 48 * 2 * Math.PI, x = 1.2 * Math.cos(v), z = 1.2 * Math.sin(v); return [x, -.25 + x * .18, z * Math.cos(tilt) + .25 * Math.sin(tilt)]; });
+    const half = front => { g.strokeStyle = 'rgba(150,210,235,' + (front ? .8 : .3) + ')'; g.lineWidth = 1.2;
+      for (let i = 0; i < 48; i++) if ((ring[i][2] > 0) === front) { path([ring[i], ring[i + 1]]); g.stroke(); } };
+    g.clearRect(0, 0, W, H);
+    half(false);
+    faces.map(f => f.map(turn)).map(f => ({ f, z: f.reduce((n, p) => n + p[2], 0) / 4 })).sort((p, q) => p.z - q.z).forEach(({ f }) => {
+      const m = [0, 1, 2].map(k => f.reduce((n, p) => n + p[k], 0) / 4), len = Math.hypot(m[0], m[1] * .6, m[2]) || 1;
+      const lit = Math.max(0, (-.5 * m[0] + .35 * m[1] + .75 * m[2]) / len);
+      g.fillStyle = g.strokeStyle = `hsl(${leak ? 30 : 198} 70% ${24 + 38 * lit + 30 * lit ** 10}%)`;
+      g.lineWidth = .6; path(f); g.closePath(); g.fill(); g.stroke();
+    });
+    half(true);
+    const o = t / 700, x = 1.2 * Math.cos(o), z = 1.2 * Math.sin(o), [px, py] = to2d([x, -.25 + x * .18, z]);
+    g.fillStyle = '#fff'; g.beginPath(); g.arc(px, py, z > 0 ? 3 : 2, 0, 7); if (z > 0 || Math.abs(x) > .75) g.fill();
+    if (!still) requestAnimationFrame(draw);
+  }
+  requestAnimationFrame(draw);
+})();
 </script>
 </body>
 </html>
